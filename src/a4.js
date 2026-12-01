@@ -1,7 +1,7 @@
 // ================= FILE SAVE / PDF =================
 function saveFile(filename,blob){try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('اتحمّل: '+filename)}catch(e){toast('التحميل مش متاح')}}
-async function nodesToPdf(nodes,filename){if(!window.html2canvas||!window.jspdf){toast('مكتبة الـ PDF لسه بتحمّل، جرّب كمان ثانية');return}toast('بيتجهز الـ PDF...');try{await document.fonts.ready}catch(e){}
- const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4'});for(let i=0;i<nodes.length;i++){const cv=await html2canvas(nodes[i],{scale:2,backgroundColor:'#ffffff',useCORS:true});const w=210,h=Math.min(297,cv.height*w/cv.width);if(i)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',.9),'JPEG',0,0,w,h)}saveFile(filename,pdf.output('blob'))}
+async function nodesToPdf(nodes,filename,ret){if(!window.html2canvas||!window.jspdf){toast('مكتبة الـ PDF لسه بتحمّل، جرّب كمان ثانية');return}toast('بيتجهز الـ PDF...');try{await document.fonts.ready}catch(e){}
+ const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4'});for(let i=0;i<nodes.length;i++){const cv=await html2canvas(nodes[i],{scale:2,backgroundColor:'#ffffff',useCORS:true});const w=210,h=Math.min(297,cv.height*w/cv.width);if(i)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',.9),'JPEG',0,0,w,h)}const blob=pdf.output('blob');if(ret)return blob;saveFile(filename,blob)}
 
 // ================= MENU =================
 const bvars=B=>{const c=Object.assign({ink:'#7a5520',acc:'#c9a46a',acc2:'#94692c',line:'#e1c9a0',bg1:'#fffaf3',bg2:'#f3e6d3'},B.c||{});return `--mk-ink:${c.ink};--mk-acc:${c.acc};--mk-acc2:${c.acc2};--mk-line:${c.line};--mk-bg1:${c.bg1};--mk-bg2:${c.bg2}`};
