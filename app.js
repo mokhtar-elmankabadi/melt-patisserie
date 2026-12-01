@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='3.2.8 · الشهادات الصحية';const APP_BATCH=3;
+const APP_VERSION='3.2.9 · دقة الموقع';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -1104,9 +1104,13 @@ V.me=()=>{const w=S.myStaff;if(!w)return head('حضوري ومرتبي')+emptySt
  <div class="grid3" style="margin-top:12px">${kpi('أيام حضور الشهر',`${r.present}`,r.pending?r.pending+' مستني اعتماد':'')}${kpi('تأخير',minToH(r.late))}${kpi('أوفر تايم',minToH(r.ot))}</div>
  ${ar?`<div class="kpi" style="margin-top:12px"><div class="l">سلف عليك</div><div class="v down">${money(ar)}</div></div>`:''}
  <div class="card" style="margin-top:12px"><h2>آخر أيام</h2><div class="list">${S.att.filter(x=>x.w===w.id).slice(0,14).map(x=>`<div class="li"><div class="main"><div class="t small">${dShort(x.d)}</div><div class="s">${cairoTime(x.in)} → ${cairoTime(x.out)}${x.late?' · تأخير '+minToH(x.late):''}${x.ot?' · أوفر '+minToH(x.ot):''}</div></div><span class="pill ${x.status==='approved'?'ok':x.status==='pending'?'warn':''}">${{approved:'معتمد',pending:'مستني',rejected:'مرفوض',leave:'إجازة',absent:'غياب'}[x.status]}</span></div>`).join('')||'<div class="empty">لسه</div>'}</div></div>`};
-A.checkIn=el=>{if(!navigator.geolocation){toast('الموبايل ده مفيهوش تحديد موقع');return}toast('بيحدد موقعك...');const act=el.dataset.v;
- navigator.geolocation.getCurrentPosition(async pos=>{try{const r=await rpc('att_check',{p:{action:act,lat:pos.coords.latitude,lng:pos.coords.longitude,acc:pos.coords.accuracy}});await refresh();toast(act==='in'?'اتسجل حضورك ✓':'اتسجل انصرافك ✓')}catch(e){}},
-  err=>toast(err.code===1?'لازم تسمح بتحديد الموقع من إعدادات المتصفح':'مش قادر يحدد الموقع، جرّب تاني بره شوية أو شغّل الـ GPS'),{enableHighAccuracy:true,timeout:20000,maximumAge:0})};
+A.checkIn=el=>{if(!navigator.geolocation){toast('الموبايل ده مفيهوش تحديد موقع');return}toast('بيحدد موقعك...');const act=el.dataset.v;let best=null,done=false,wid=null;
+ const send=async()=>{if(done)return;done=true;if(wid!==null)navigator.geolocation.clearWatch(wid);if(!best){toast('مش قادر يحدد الموقع، جرّب تاني بره شوية أو شغّل الـ GPS');return}
+  const c=best.coords;if(c.accuracy>300){sheet(`<h2>الموقع مش دقيق</h2><p class="sub">موبايلك مدي موقع تقريبي (غلطه حوالي ${Math.round(c.accuracy)} متر)، فمش هينفع يتأكد إنك جوه المصنع.</p><div class="card flat" style="line-height:1.9"><b>آيفون:</b> الإعدادات ← الخصوصية والأمان ← خدمات الموقع ← Safari (أو Chrome) ← فعّل «الموقع الدقيق» واختار «أثناء الاستخدام».<br><b>أندرويد:</b> شغّل الـ Location من فوق، وبعدين الإعدادات ← التطبيقات ← Chrome ← الأذونات ← الموقع ← فعّل «استخدام الموقع الدقيق». ولو فيه «توفير البطارية» اقفله.<br>بعد كده اقفل الصفحة وافتحها تاني وجرّب.</div><button class="btn block" style="margin-top:12px" data-a="close">تمام</button>`);return}
+  try{await rpc('att_check',{p:{action:act,lat:c.latitude,lng:c.longitude,acc:c.accuracy}});await refresh();toast(act==='in'?'اتسجل حضورك ✓':'اتسجل انصرافك ✓')}catch(e){}};
+ wid=navigator.geolocation.watchPosition(pos=>{if(!best||pos.coords.accuracy<best.coords.accuracy)best=pos;if(best.coords.accuracy<=30)send()},
+  err=>{if(err.code===1){done=true;if(wid!==null)navigator.geolocation.clearWatch(wid);toast('لازم تسمح بتحديد الموقع من إعدادات المتصفح')}},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+ setTimeout(send,12000)};
 
 // ---------- CAPITAL & ASSETS ----------
 V.capital=()=>{if(!can('capital'))return head('رأس المال والتقييم')+`<div class="lock">🔒 رأس المال والتقييم للمالك بس (من الصلاحيات)</div>`;const k=curMonth();
