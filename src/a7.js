@@ -198,3 +198,7 @@ A.cntInR=el=>{const r=rec(el.dataset.v);if(!r)return;const k=today().slice(0,7);
 const _homeFx=V.home;V.home=()=>{let html=_homeFx();if(!S.ready||!can('cost'))return html;const plan=S.settings.fixedPlan||{};const k=today().slice(0,7);const day=+today().slice(8,10);
  const due=Object.entries(plan).filter(([cat,v])=>v&&v.amt>0&&day>=(v.day||1)&&!S.expenses.some(e=>inMonth(e.d,k)&&e.cat===cat));
  if(!due.length)return html;return due.map(([cat,v])=>`<div class="alert warn" style="margin-bottom:12px"><span class="dot"></span><div><b>${esc(cat)} ${fmt(v.amt)} ج</b><div class="small">ميعاده يوم ${v.day} ولسه ما اتسجلش مصروف للشهر ده</div></div></div>`).join('')+html};
+
+const _homeHc=V.home;V.home=()=>{let html=_homeHc();if(!S.ready)return html;const t0=new Date(today()+'T00:00:00');
+ const soon=S.staff.filter(w=>w.active&&w.hcExp).map(w=>({w,d:Math.round((new Date(w.hcExp+'T00:00:00')-t0)/864e5)})).filter(x=>x.d<=15).sort((a,b)=>a.d-b.d);
+ if(!soon.length)return html;return soon.map(({w,d})=>`<div class="alert ${d<0?'bad':'warn'}" style="margin-bottom:12px"><span class="dot"></span><div><b>الشهادة الصحية: ${esc(w.name)}</b><div class="small">${d<0?`انتهت من ${-d} يوم`:d===0?'بتنتهي النهارده':`فاضل ${d} يوم (بتنتهي ${w.hcExp})`}، جدّدها</div></div></div>`).join('')+html};

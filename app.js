@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='3.2.7 · حماية أول المدة';const APP_BATCH=3;
+const APP_VERSION='3.2.8 · الشهادات الصحية';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -78,7 +78,7 @@ async function loadAll(){
  S.counts=Object.fromEntries(counts.map(c=>[c.month,{status:c.status,items:c.items||{},value:N(c.value),loss:N(c.var_loss),gain:N(c.var_gain),by:c.approved_by,at:c.approved_at}]));
  S.menuLog=mlog.map(m=>({d:m.d,brand:m.brand,cu:m.cu,layout:m.layout}));
  S.myCourier=S.couriers.find(c=>c.userId&&c.userId===SESSION?.user?.id)||null;
- S.staff=staff.map(w=>({id:w.id,name:w.name,job:w.job||'',phone:w.phone||'',type:w.type,salary:N(w.salary),payMode:w.pay_mode,start:w.shift_start||'16:00',end:w.shift_end||'00:00',userId:w.user_id,courier:w.courier_id,since:w.start_date,noAtt:!!w.no_att,active:w.active!==false}));
+ S.staff=staff.map(w=>({id:w.id,name:w.name,job:w.job||'',phone:w.phone||'',type:w.type,salary:N(w.salary),payMode:w.pay_mode,start:w.shift_start||'16:00',end:w.shift_end||'00:00',userId:w.user_id,courier:w.courier_id,since:w.start_date,noAtt:!!w.no_att,nid:w.national_id||'',res:w.residence||'',hcNo:w.hc_no||'',hcIssue:w.hc_issue||'',hcExp:w.hc_exp||'',active:w.active!==false}));
  S.att=att.map(a=>({id:a.id,w:a.staff_id,d:a.d,in:a.check_in,out:a.check_out,inDist:a.in_dist,outDist:a.out_dist,status:a.status,src:a.source,late:N(a.late_min),ot:N(a.ot_min),note:a.note||'',by:a.approved_by||''}));
  S.advances=advs.map(a=>({id:a.id,w:a.staff_id,d:a.d,amt:N(a.amount),t:a.treasury_id,mode:a.mode,inst:N(a.inst_amount),repaid:N(a.repaid),note:a.note||''}));
  S.adjust=sadj.map(a=>({id:a.id,w:a.staff_id,m:a.month,kind:a.kind,amt:N(a.amount),note:a.note||''}));
@@ -1058,13 +1058,16 @@ A.editStaff=el=>{const w=el.dataset.v?staffOf(el.dataset.v):{id:'',name:'',job:'
  <div class="field"><label for="sf-a">ميعاد الحضور</label><input id="sf-a" type="time" value="${w.start}"></div><div class="field"><label for="sf-b">ميعاد الانصراف</label><input id="sf-b" type="time" value="${w.end}"></div>
  <div class="field"><label for="sf-since">بداية الشغل</label><input id="sf-since" type="date" value="${w.since||today()}"></div><div class="field"><label for="sf-u">بيسجل حضوره من موبايله بحساب ${ti('اعمله حساب من «المستخدمين والصلاحيات» من غير شاشات، واربطه هنا. هيشوف بس شاشة «حضوري ومرتبي»')}</label><select id="sf-u"><option value="">— لأ —</option>${S.users.filter(u=>!u.owner).map(u=>`<option value="${u.id}" ${w.userId===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div>
  <div class="field"><label for="sf-c">مندوب؟ (للعمولة)</label><select id="sf-c"><option value="">— لأ —</option>${S.couriers.filter(c=>c.kind==='main').map(c=>`<option value="${c.id}" ${w.courier===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+ <div class="field"><label for="sf-nid">الرقم القومي</label><input id="sf-nid" type="text" inputmode="numeric" value="${esc(w.nid||'')}"></div><div class="field"><label for="sf-res">محل الإقامة</label><input id="sf-res" type="text" value="${esc(w.res||'')}"></div>
+ <div class="field"><label for="sf-hcn">رقم الشهادة الصحية</label><input id="sf-hcn" type="text" inputmode="numeric" value="${esc(w.hcNo||'')}"></div><div class="field"><label for="sf-hci">تاريخ إصدارها</label><input id="sf-hci" type="date" value="${w.hcIssue||''}"></div>
+ <div class="field"><label for="sf-hce">تاريخ انتهائها ${ti('هيطلعلك تنبيه في الرئيسية قبلها بـ15 يوم')}</label><input id="sf-hce" type="date" value="${w.hcExp||''}"></div><div class="field"></div>
  <div class="field full"><label class="small"><input type="checkbox" id="sf-na" ${w.noAtt?'checked':''}> من غير مواعيد (مدير): المرتب كامل، من غير خصم غياب أو تأخير</label></div>
  ${w.id?`<div class="field" style="justify-content:flex-end"><label class="small"><input type="checkbox" id="sf-act" ${w.active?'checked':''}> شغال</label></div>`:''}</div>
  <p class="small muted" style="margin-top:8px">سعر الساعة = ${w.type==='monthly'?'المرتب ÷ أيام الشغل في الشهر (من غير الجمع) ÷ ساعات الوردية':'اليومية ÷ ساعات الوردية'}. الغياب والتأخير بيتخصموا، والأوفر تايم بيتضاف بنفس سعر الساعة.</p>
  <button class="btn block" style="margin-top:12px" data-a="saveStaff" data-v="${w.id}">حفظ</button>`)};
 A.sfType=el=>{document.getElementById('sf-pm-w').hidden=el.value!=='daily';document.querySelector('label[for=sf-s]').textContent=el.value==='daily'?'اليومية':'المرتب الشهري'};
 A.saveStaff=async el=>{const n=val('sf-n').trim();if(!n){toast('اكتب الاسم');return}const t=val('sf-t');const act=document.getElementById('sf-act');
- await dbx(sb.from('staff').upsert({id:el.dataset.v||uuid(),name:n,job:val('sf-j'),phone:val('sf-ph'),type:t,salary:num('sf-s'),pay_mode:t==='monthly'?'monthly':val('sf-pm'),shift_start:val('sf-a')||'16:00',shift_end:val('sf-b')||'00:00',start_date:val('sf-since')||today(),user_id:val('sf-u')||null,courier_id:val('sf-c')||null,no_att:!!(document.getElementById('sf-na')||{}).checked,active:act?act.checked:true}));closeSheet();await refresh();toast('اتحفظ الموظف')};
+ await dbx(sb.from('staff').upsert({id:el.dataset.v||uuid(),name:n,job:val('sf-j'),phone:val('sf-ph'),type:t,salary:num('sf-s'),pay_mode:t==='monthly'?'monthly':val('sf-pm'),shift_start:val('sf-a')||'16:00',shift_end:val('sf-b')||'00:00',start_date:val('sf-since')||today(),user_id:val('sf-u')||null,courier_id:val('sf-c')||null,no_att:!!(document.getElementById('sf-na')||{}).checked,national_id:val('sf-nid').trim()||null,residence:val('sf-res').trim()||null,hc_no:val('sf-hcn').trim()||null,hc_issue:val('sf-hci')||null,hc_exp:val('sf-hce')||null,active:act?act.checked:true}));closeSheet();await refresh();toast('اتحفظ الموظف')};
 A.staffDetail=el=>{const w=staffOf(el.dataset.v);const P=TAB.payP&&TAB.payP.w===w.id?TAB.payP:Object.assign({w:w.id},nextPeriod(w));const r=calcRange(w,P.from,P.to);const adj=adjOpen(w,P.m);const g=grossOf(r,adj);const hr=(w.type==='monthly'?w.salary/workDays(P.m):w.salary)/shiftHrs(w);
  const advs=advOpen(w);const sug=a=>a.mode==='once'?a.amt-a.repaid:Math.min(a.inst,a.amt-a.repaid);
  sheet(`<div class="between"><h2>${esc(w.name)}</h2><button class="btn sec sm" data-a="editStaff" data-v="${w.id}">تعديل</button></div><p class="sub">${w.type==='monthly'?'مرتب '+money(w.salary):'يومية '+money(w.salary)} · وردية ${w.start}–${w.end} (${fmt(shiftHrs(w),1)} ساعة) · الساعة ${money(hr)}</p>
@@ -1701,6 +1704,10 @@ A.cntInR=el=>{const r=rec(el.dataset.v);if(!r)return;const k=today().slice(0,7);
 const _homeFx=V.home;V.home=()=>{let html=_homeFx();if(!S.ready||!can('cost'))return html;const plan=S.settings.fixedPlan||{};const k=today().slice(0,7);const day=+today().slice(8,10);
  const due=Object.entries(plan).filter(([cat,v])=>v&&v.amt>0&&day>=(v.day||1)&&!S.expenses.some(e=>inMonth(e.d,k)&&e.cat===cat));
  if(!due.length)return html;return due.map(([cat,v])=>`<div class="alert warn" style="margin-bottom:12px"><span class="dot"></span><div><b>${esc(cat)} ${fmt(v.amt)} ج</b><div class="small">ميعاده يوم ${v.day} ولسه ما اتسجلش مصروف للشهر ده</div></div></div>`).join('')+html};
+
+const _homeHc=V.home;V.home=()=>{let html=_homeHc();if(!S.ready)return html;const t0=new Date(today()+'T00:00:00');
+ const soon=S.staff.filter(w=>w.active&&w.hcExp).map(w=>({w,d:Math.round((new Date(w.hcExp+'T00:00:00')-t0)/864e5)})).filter(x=>x.d<=15).sort((a,b)=>a.d-b.d);
+ if(!soon.length)return html;return soon.map(({w,d})=>`<div class="alert ${d<0?'bad':'warn'}" style="margin-bottom:12px"><span class="dot"></span><div><b>الشهادة الصحية: ${esc(w.name)}</b><div class="small">${d<0?`انتهت من ${-d} يوم`:d===0?'بتنتهي النهارده':`فاضل ${d} يوم (بتنتهي ${w.hcExp})`}، جدّدها</div></div></div>`).join('')+html};
 // ================= IMPORT / EXPORT (Excel) =================
 let _xlsxP=null;
 function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);if(_xlsxP)return _xlsxP;_xlsxP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>res(window.XLSX);s.onerror=()=>{_xlsxP=null;rej(new Error('مقدرتش أحمّل مكتبة Excel، اتأكد من النت'))};document.head.appendChild(s)});return _xlsxP}
