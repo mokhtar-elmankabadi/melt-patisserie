@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='3.5.0 · قائمة الدخل بالنسب';const APP_BATCH=3;
+const APP_VERSION='3.6.0 · الاستهلاك المفروض والفلوس المتاحة';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -861,7 +861,7 @@ A.newProd=()=>sheet(`<h2>تسجيل إنتاج</h2><div class="fgrid"><div class
 A.prodSave=async()=>{if(_busy)return;const [k,id]=val('np-i').split(':');const q=num('np-q');if(!id||q<=0)return;_busy=true;try{await rpc('record_production',{p:{kind:k,item_id:id,qty:q,d:bdVal('np-d')}});closeSheet();await refresh();toast('اتسجل الإنتاج')}finally{_busy=false}};
 
 // ---------- STOCK & COUNT ----------
-V.stock=()=>{const tb=tabs([['m','خامات وتغليف'],['r','نص مصنع'],['p','منتج تام'],['count','جرد آخر الشهر'],['open','رصيد أول المدة','الموجود يوم بداية السيستم بتكلفته. بيظبط الأرصدة وبيبقى مخزون أول المدة لأول إقفال']],'m');const sv=stockValue();const k=today().slice(0,7);const cnt=S.counts[k]||{status:'draft',items:{}};const sc=can('cost');
+V.stock=()=>{const tb=tabs([['m','خامات وتغليف'],['r','نص مصنع'],['p','منتج تام'],['use','الاستهلاك المفروض','الخامات اللي المفروض اتصرفت على حسب اللي اتباع، ومقارنتها بالجرد آخر الشهر'],['count','جرد آخر الشهر'],['open','رصيد أول المدة','الموجود يوم بداية السيستم بتكلفته. بيظبط الأرصدة وبيبقى مخزون أول المدة لأول إقفال']],'m');if(tb.cur==='use')return head('المخزن والجرد','الاستهلاك المفروض من البيع، ومقارنته بالجرد')+tb.html+useView();const sv=stockValue();const k=today().slice(0,7);const cnt=S.counts[k]||{status:'draft',items:{}};const sc=can('cost');
  const rowsOf=kind=>kind==='m'?S.materials.map(m=>({id:m.id,n:m.name,q:m.stock,u:unitLbl(m.base),pu:m.size,pul:m.pu,v:m.stock*m.avg,uc:m.avg})):kind==='r'?S.recipes.map(r=>({id:r.id,n:r.name,q:r.stock,u:unitLbl(r.out),v:r.stock*recInfo(r.id).unit,uc:recInfo(r.id).unit})):S.products.map(p=>({id:p.id,n:p.name,q:p.stock,u:'قطعة',v:p.stock*pcost(p).mat,uc:pcost(p).mat}));
  const reserved={};S.orders.filter(o=>['approval','new','prep','ready'].includes(o.status)).forEach(o=>o.lines.forEach(l=>reserved[l.pid]=(reserved[l.pid]||0)+l.q));
  let body='';
@@ -1731,6 +1731,66 @@ const _homeFx=V.home;V.home=()=>{let html=_homeFx();if(!S.ready||!can('cost'))re
 const _homeHc=V.home;V.home=()=>{let html=_homeHc();if(!S.ready)return html;const t0=new Date(today()+'T00:00:00');
  const soon=S.staff.filter(w=>w.active&&w.hcExp).map(w=>({w,d:Math.round((new Date(w.hcExp+'T00:00:00')-t0)/864e5)})).filter(x=>x.d<=15).sort((a,b)=>a.d-b.d);
  if(!soon.length)return html;return soon.map(({w,d})=>`<div class="alert ${d<0?'bad':'warn'}" style="margin-bottom:12px"><span class="dot"></span><div><b>الشهادة الصحية: ${esc(w.name)}</b><div class="small">${d<0?`انتهت من ${-d} يوم`:d===0?'بتنتهي النهارده':`فاضل ${d} يوم (بتنتهي ${w.hcExp})`}، جدّدها</div></div></div>`).join('')+html};
+
+// ---------- THEORETICAL USAGE (من البيع) vs ACTUAL (من الجرد) ----------
+function explodeInto(acc,kind,id,q,depth){if(!q||(depth||0)>8)return;depth=(depth||0)+1;
+ if(kind==='m'){acc[id]=(acc[id]||0)+q;return}
+ if(kind==='r'){const r=rec(id);if(!r||r.byproduct||!(r.yield>0))return;const per=q/r.yield;r.inputs.forEach(x=>explodeInto(acc,x.k==='r'?'r':'m',x.id,x.q*per,depth));return}
+ const p=prod(id);if(!p)return;p.comps.forEach(c=>explodeInto(acc,c.k==='r'?'r':'m',c.id,c.q*q,depth));p.pack.forEach(c=>explodeInto(acc,'m',c.id,(c.perCarton?c.q/(p.ppc||1):c.q)*q,depth))}
+const saleDate=o=>o.outAt?cairoDate(o.outAt):o.date;
+function soldIn(from,to){const q={};S.orders.filter(o=>billable(o)).forEach(o=>{const d=saleDate(o);if(d<from||d>to)return;o.lines.forEach(l=>q[l.pid]=(q[l.pid]||0)+l.q)});return q}
+function fmtU(q,base){const a=Math.abs(q),sg=q<0?'-':'';if(base==='g')return sg+(a>=1000?fmt(a/1000,2)+' كجم':fmt(a,0)+' جم');if(base==='ml')return sg+(a>=1000?fmt(a/1000,2)+' لتر':fmt(a,0)+' مل');return sg+fmt(a,a%1?1:0)+' '+unitLbl(base)}
+const weekStartOf=d=>{const x=new Date(d+'T12:00');const back=(x.getDay()+1)%7;return daysAddISO(d,-back)};
+function usePeriod(){const t=today();const P=TAB.useP||'week';if(P==='week')return {from:weekStartOf(t),to:t,l:'الأسبوع ده (من السبت)'};
+ if(P==='lastweek'){const s=daysAddISO(weekStartOf(t),-7);return {from:s,to:daysAddISO(s,6),l:'الأسبوع اللي فات'}}
+ if(P==='month')return {from:t.slice(0,8)+'01',to:t,l:'الشهر ده لحد النهارده'};
+ return {from:TAB.useF||t.slice(0,8)+'01',to:TAB.useT||t,l:'فترة مخصوصة'}}
+function countMap(k){const out={m:{},r:{},p:{}};const c=S.counts[k];
+ if(c&&c.status==='approved'){(Array.isArray(c.items)?c.items:[]).forEach(x=>{if(out[x.kind])out[x.kind][x.id]=+x.actual||0});return out}
+ const op=S.settings.opening||{};if(op.date&&op.date.slice(0,7)===addMonth(k,1)){Object.entries(op.items||{}).forEach(([key,v])=>{const [kd,id]=key.split(':');if(out[kd])out[kd][id]=+(v&&v.qty)||0})}
+ return out}
+function monthUse(k){const c=S.counts[k];if(!c||c.status!=='approved')return null;const open=countMap(addMonth(k,-1)),close=countMap(k);
+ const purch={};S.purchases.filter(p=>inMonth(p.d,k)).forEach(p=>p.lines.forEach(l=>{const m=mat(l.mid);if(m)purch[l.mid]=(purch[l.mid]||0)+l.q*(m.size||1)}));
+ const th={};const sold=soldIn(k+'-01',monthEnd(k));Object.entries(sold).forEach(([pid,q])=>explodeInto(th,'p',pid,q));
+ ['r','p'].forEach(kd=>{const ids=new Set(Object.keys(open[kd]).concat(Object.keys(close[kd])));ids.forEach(id=>{const d=(close[kd][id]||0)-(open[kd][id]||0);if(d)explodeInto(th,kd,id,d)})});
+ const rows=S.materials.map(m=>{const o=open.m[m.id]||0,pu=purch[m.id]||0,cl=close.m[m.id]||0;const act=o+pu-cl,t=th[m.id]||0,v=act-t;return {m,o,pu,cl,act,t,v,val:v*(m.avg||0),r:t>0?v/t:null}}).filter(r=>r.act||r.t);
+ return {rows,sold}}
+function useCause(r){const big=r.r!=null&&Math.abs(r.r)>0.1;if(!big&&Math.abs(r.val)<200)return 'في الحدود الطبيعية';
+ if(r.t<=0&&r.act>0)return 'مفيش صنف اتباع بيستخدمها على الوصفات: يا إما مش متسجلة في وصفة، يا إما اتسحبت لحاجة تانية (تجربة، عينة، ضيافة)';
+ if(r.v>0)return ['هدر أو بواقي في التصنيع (وزن زيادة عن الوصفة، تقطيع، فشل وجبة)','الوصفة متسجلة بكمية أقل من اللي بيتحط فعلًا','تالف أو منتهي ما اتسجلش هالك','فاتورة شراء متسجلة بكمية أكبر من اللي استلمته'].join(' · ');
+ return ['الوصفة متسجلة بكمية أكبر من اللي بيتحط فعلًا','فاتورة شراء ما اتسجلتش','غلط في العد في الجرد (أول أو آخر المدة)'].join(' · ')}
+function useView(){const P=usePeriod();const sc=can('cost');const sold=soldIn(P.from,P.to);const th={};Object.entries(sold).forEach(([pid,q])=>explodeInto(th,'p',pid,q));
+ const rows=Object.entries(th).map(([id,q])=>({m:mat(id),q})).filter(x=>x.m&&x.q>0.0001).map(x=>Object.assign(x,{v:x.q*(x.m.avg||0)})).sort((a,b)=>b.v-a.v);const tot=rows.reduce((s,x)=>s+x.v,0);
+ const sales=S.orders.filter(o=>billable(o)&&saleDate(o)>=P.from&&saleDate(o)<=P.to).reduce((s,o)=>s+o.total,0);
+ const missing=Object.keys(sold).filter(pid=>{const p=prod(pid);return !p||!p.comps.length});
+ const k=TAB.useM||addMonth(today().slice(0,7),-1);const MU=monthUse(k);
+ return `<div class="seg" style="margin-bottom:10px;max-width:640px">${[['week','الأسبوع ده'],['lastweek','الأسبوع اللي فات'],['month','الشهر ده'],['custom','فترة']].map(([v,t])=>`<button class="${(TAB.useP||'week')===v?'on':''}" data-a="useP" data-v="${v}">${t}</button>`).join('')}</div>
+ ${(TAB.useP==='custom')?`<div class="row" style="margin-bottom:10px"><input type="date" id="use-f" value="${P.from}" data-chg="useRange"><input type="date" id="use-t" value="${P.to}" data-chg="useRange"></div>`:''}
+ <div class="grid3">${kpi('المبيعات ('+P.l+')',mv(sales),dShort(P.from)+' ← '+dShort(P.to))}${sc?kpi('الخامات المفروض اتصرفت',mv(tot),pct(tot/(sales||1))+' من المبيعات',{hl:1}):''}${kpi('قطع اتباعت',fmt(Object.values(sold).reduce((s,q)=>s+q,0)),Object.keys(sold).length+' صنف')}</div>
+ ${missing.length?`<div class="alert warn" style="margin-top:10px"><span class="dot"></span><div>أصناف اتباعت ومالهاش وصفة، فخاماتها مش محسوبة: ${missing.map(id=>esc(prod(id)?.name||'')).join('، ')}</div></div>`:''}
+ <div class="card" style="margin-top:12px"><h2>المفروض اتصرف من كل خامة ${ti('محسوب من الكميات اللي اتباعت × الوصفات، من غير ما تسجل إنتاج')}</h2><div class="tbl-wrap" style="margin-top:6px"><table><tr><th>الخامة</th><th class="n">الكمية</th>${sc?'<th class="n">القيمة</th>':''}<th class="n">في المخزن دلوقتي</th></tr>
+ ${rows.map(x=>`<tr><td>${esc(x.m.name)}</td><td class="n b">${fmtU(x.q,x.m.base)}</td>${sc?`<td class="n">${fmt(x.v)}</td>`:''}<td class="n small muted">${fmtU(x.m.stock,x.m.base)}</td></tr>`).join('')||`<tr><td colspan="4" class="empty">مفيش مبيعات في الفترة دي</td></tr>`}</table></div></div>
+ <div class="card" style="margin-top:12px"><div class="between"><h2>المقارنة بالجرد</h2><select data-chg="useMonth">${recentMonths(6).map(x=>`<option value="${x}" ${x===k?'selected':''}>${mName(x)}${S.counts[x]&&S.counts[x].status==='approved'?' ✓':''}</option>`).join('')}</select></div>
+ ${!MU?`<p class="small muted" style="margin-top:8px">جرد ${mName(k)} لسه ما اتعتمدش. المقارنة بتطلع بعد اعتماد الجرد.</p>`:(()=>{const rs=MU.rows.slice().sort((a,b)=>Math.abs(b.val)-Math.abs(a.val));const loss=rs.filter(r=>r.val>0).reduce((s,r)=>s+r.val,0),gain=rs.filter(r=>r.val<0).reduce((s,r)=>s-r.val,0);
+  return `<p class="small muted" style="margin-top:6px">الفعلي = أول المدة + المشتريات − الجرد آخر المدة. المفروض = اللي اتباع × الوصفات + فرق النص مصنع والمنتج التام بين الجردين.</p>
+  ${sc?`<div class="grid2" style="margin-top:8px">${kpi('صرف زيادة عن المفروض (عجز/هدر)',`<span class="down">${money(loss)}</span>`)}${kpi('صرف أقل من المفروض',`<span class="up">${money(gain)}</span>`)}</div>`:''}
+  <div class="tbl-wrap" style="margin-top:8px"><table><tr><th>الخامة</th><th class="n">المفروض</th><th class="n">الفعلي</th><th class="n">الفرق</th>${sc?'<th class="n">القيمة</th>':''}<th>الحالة والسبب المحتمل</th></tr>
+  ${rs.map(r=>{const st=r.r!=null&&Math.abs(r.r)<=0.1||Math.abs(r.val)<200?['ok','مظبوط']:r.v>0?['bad','عجز / هدر']:['warn','موفّر / أقل'];return `<tr><td>${esc(r.m.name)}</td><td class="n">${fmtU(r.t,r.m.base)}</td><td class="n">${fmtU(r.act,r.m.base)}</td><td class="n ${r.v>0?'down':'up'}">${fmtU(r.v,r.m.base)}${r.r!=null?` <span class="small">(${pct(r.r)})</span>`:''}</td>${sc?`<td class="n">${fmt(r.val)}</td>`:''}<td class="small"><span class="pill ${st[0]}">${st[1]}</span> ${esc(useCause(r))}</td></tr>`}).join('')}</table></div>`})()}</div>`}
+A.useP=el=>{TAB.useP=el.dataset.v;render()};A.useRange=()=>{TAB.useF=val('use-f');TAB.useT=val('use-t');render()};A.useMonth=el=>{TAB.useM=el.value;render()};
+
+// ---------- الفلوس المتاحة فعلًا قبل التوزيع ----------
+function cashCheck(){const cash=S.treasuries.reduce((s,t)=>s+t.bal,0);const cust=S.couriers.reduce((s,c)=>s+custodyBal(c.id),0);
+ const sup_=S.suppliers.reduce((s,x)=>s+Math.max(0,supLedger(x.id).bal),0);const acc=S.accruals.reduce((s,a)=>s+Math.max(0,a.amt-(a.paid||0)),0);
+ const held=S.partners.filter(p=>!p.exited).reduce((s,p)=>s+Math.max(0,pBal(p)),0);const recv=S.customers.reduce((s,c)=>s+Math.max(0,custLedger(c.id).bal),0);
+ return {cash,cust,sup:sup_,acc,held,recv,free:cash+cust-sup_-acc-held}}
+const _closingCash=V.closing;V.closing=()=>{let html=_closingCash();if(!can('profit')||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||curMonth();const m=monthPL(k);const C=cashCheck();
+ const card=`<div class="card" style="margin-top:12px"><h2>قبل ما توزع: الفلوس المتاحة فعلًا ${ti('الربح بيتحسب على الفواتير حتى لو لسه ما اتدفعتش. هنا بنشوف الكاش اللي في إيدك بعد ما تسدد كل اللي عليك')}</h2><div class="tbl-wrap" style="margin-top:8px"><table>
+  <tr><td>الفلوس في الخزن</td><td class="n">${fmt(C.cash)}</td></tr>${C.cust?`<tr><td>عهدة مع المناديب</td><td class="n">${fmt(C.cust)}</td></tr>`:''}
+  <tr><td>− علينا للموردين</td><td class="n down">${fmt(C.sup)}</td></tr>${C.acc?`<tr><td>− مصروفات مستحقة لسه ما اتدفعتش</td><td class="n down">${fmt(C.acc)}</td></tr>`:''}${C.held?`<tr><td>− محتجز للشركاء (حصص لسه ما اتصرفتش)</td><td class="n down">${fmt(C.held)}</td></tr>`:''}
+  <tr class="tot"><td>المتاح تسحبه من غير ما تقع في مديونية</td><td class="n ${C.free>=0?'up':'down'}">${fmt(C.free)}</td></tr>
+  ${C.recv?`<tr><td class="muted">ليك عند العملاء (لسه ما اتحصلش، مش محسوب فوق)</td><td class="n muted">${fmt(C.recv)}</td></tr>`:''}</table></div>
+  ${m.net>C.free?`<div class="alert warn" style="margin-top:8px"><span class="dot"></span><div>صافي ربح ${mName(k)} ${money(m.net)} أكبر من المتاح ${money(Math.max(0,C.free))}. يعني جزء من الربح لسه بضاعة أو فلوس عند العملاء أو مستني تسدد بيه الموردين. اسحب في حدود المتاح بس.</div></div>`:''}</div>`;
+ const at=html.lastIndexOf('<div class="card" style="margin-top:12px"><h2>توزيع الأرباح');return at>0?html.slice(0,at)+card+html.slice(at):html+card};
 // ================= IMPORT / EXPORT (Excel) =================
 let _xlsxP=null;
 function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);if(_xlsxP)return _xlsxP;_xlsxP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>res(window.XLSX);s.onerror=()=>{_xlsxP=null;rej(new Error('مقدرتش أحمّل مكتبة Excel، اتأكد من النت'))};document.head.appendChild(s)});return _xlsxP}
