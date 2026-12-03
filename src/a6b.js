@@ -35,7 +35,7 @@ const allSignals=()=>S.customers.flatMap(c=>signals(custStats(c.id)).map(s=>[...
 const RANK=[['val','القيمة'],['qty','الكمية'],['profit','الربح']];
 const rkVal=(r,k)=>k==='val'?r.val:k==='qty'?r.qty:r.profit;
 const rkFmt=(v,k)=>k==='qty'?fmt(v)+' قطعة':money(v);
-function rankSeg(){const k=TAB.rankBy||'val';return `<div class="seg" style="max-width:360px">${RANK.filter(([v])=>v!=='profit'||can('cost')).map(([v,t])=>`<button class="${k===v?'on':''}" data-a="rankBy" data-v="${v}">${t}</button>`).join('')}</div>`}
+function rankSeg(){const k=TAB.rankBy||'val';return `<div class="seg" style="max-width:360px">${RANK.filter(([v])=>v!=='profit'||can('profit')).map(([v,t])=>`<button class="${k===v?'on':''}" data-a="rankBy" data-v="${v}">${t}</button>`).join('')}</div>`}
 A.rankBy=el=>{TAB.rankBy=el.dataset.v;render()};
 function weekBars(os,weeks){weeks=weeks||16;const vals=Array(weeks).fill(0);os.forEach(o=>{const w=Math.floor(ago(o.date)/7);if(w<weeks)vals[weeks-1-w]+=o.lines.reduce((s,l)=>s+lineVal(o,l),0)});
  const W=560,H=170,pad=44,mx=Math.max(1,...vals);const nice=Math.ceil(mx/1000)*1000||1000;const bw=(W-pad-6)/weeks;const y=v=>H-20-(v/nice)*(H-34);

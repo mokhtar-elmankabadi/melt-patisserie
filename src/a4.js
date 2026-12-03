@@ -52,7 +52,7 @@ A.menuPdf=async()=>{const b=TAB.menuBrand||'melt';const host=document.createElem
  try{await nodesToPdf([...host.querySelectorAll('.mpage')],(TAB.menuGen.layout==='flyer'?'فلاير':'منيو')+'-'+brand(b).name+'.pdf')}finally{host.remove()}};
 
 // ================= USERS & PERMISSIONS =================
-const PERM_FLAGS=[['cost','يشوف التكاليف والأسعار'],['profit','يشوف الأرباح'],['capital','يشوف رأس المال'],['approve','يوافق ويعتمد'],['editPrices','يعدّل أسعار البيع'],['backdate','يسجل بتاريخ قديم']];
+const PERM_FLAGS=[['cost','يشوف التكاليف والأسعار'],['profit','يشوف الأرباح'],['capital','يشوف رأس المال'],['approve','يوافق ويعتمد'],['att','يعتمد الحضور'],['editPrices','يعدّل أسعار البيع'],['backdate','يسجل بتاريخ قديم']];
 const PRESETS={partner:{screens:SCREENS.filter(s=>!['capital','users'].includes(s.id)).map(s=>s.id),cost:true,profit:false,capital:false,approve:false,editPrices:true},production:{screens:['home','recipes','products','production','stock','returns','materials'],cost:false},courier:{screens:['home','orders','couriers']},worker:{screens:[]},accountant:{screens:['home','materials','suppliers','costing','cash','expenses','staff','closing','customers'],cost:true,profit:true}};
 V.users=()=>{const owner=me().owner;const us=S.users;
  return head('المستخدمين والصلاحيات',owner?'ضيف كل اللي هيستخدموا السيستم، وحدد لكل واحد بيشوف إيه بالظبط':'التعديل للمالك بس',owner?'<button class="btn" data-a="newUser">+ مستخدم</button>':'')+
