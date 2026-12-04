@@ -56,7 +56,7 @@ function monthPL(k){const c=S.closings[k];if(c&&c.status==='closed'&&c.pl&&c.pl.
  const prevK=addMonth(k,-1);const prev=S.closings[prevK];const openInv=prev&&prev.pl&&prev.pl.closeInv!=null?prev.pl.closeInv:(+S.settings.openingInv||0);
  const cnt=S.counts[k];const counted=!!(cnt&&cnt.status==='approved');const closeInv=counted?cnt.value:stockValue().all;
  const cogs=counted?openInv+purch-closeInv:std+retCost;
- const payroll=payrollMonth(k);const exps=S.expenses.filter(e=>inMonth(e.d,k)&&!e.acc);const otherExp=exps.reduce((s,e)=>s+e.amt,0);
+ const payroll=payrollMonth(k);const exps=S.expenses.filter(e=>inMonth(e.d,k)&&!e.acc&&e.cat!=='لله');const otherExp=exps.reduce((s,e)=>s+e.amt,0);
  const accr=S.accruals.filter(a=>a.m===k).reduce((s,a)=>s+a.amt,0);const dep=S.assets.reduce((s,a)=>s+depFor(a,k),0);
  const byCat={};exps.forEach(e=>byCat[e.cat]=(byCat[e.cat]||0)+e.amt);S.accruals.filter(a=>a.m===k).forEach(a=>byCat[a.cat+' (مستحق)']=(byCat[a.cat+' (مستحق)']||0)+a.amt);
  const exp=payroll+otherExp+accr+dep;const [yy,mm]=k.split('-').map(Number);const dim=new Date(yy,mm,0).getDate();const frac=k===curMonth()?Math.min(1,+today().slice(8)/dim):1;

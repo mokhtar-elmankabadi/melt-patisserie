@@ -257,7 +257,7 @@ function cashCheck(k){const cur=curMonth();const end=!k||k>=cur?'9999':monthEnd(
  const acc=S.accruals.filter(a=>!k||a.m<=k).reduce((s,a)=>s+Math.max(0,a.amt-(a.paid||0)),0);
  const held=S.partners.filter(p=>!p.exited&&p.kind!=='main').reduce((s,p)=>s+Math.max(0,p.acct.filter(e=>!after(e.d)).reduce((a,e)=>a+e.amt,0)),0);
  const recv=S.orders.filter(o=>billable(o)&&!after(saleDate(o))).reduce((s,o)=>s+Math.max(0,o.total-S.payments.filter(p=>p.order===o.id&&!after(p.d)).reduce((a,p)=>a+p.amt,0)),0);
- let char=0;if(k){const m=monthPL(k);const paidCh=S.expenses.filter(e=>inMonth(e.d,k)&&/لله|خير|صدق|زكا/.test(e.cat)).reduce((s,e)=>s+e.amt,0);char=Math.max(0,(m.charity||0)-paidCh)}
+ let char=0;if(k){const m=monthPL(k);const paidCh=charityPaid(k);char=Math.max(0,(m.charity||0)-paidCh)}
  return {cash,cust,sup:sup_,acc,held,recv,char,free:cash+cust-sup_-acc-held-char,end,tbal}}
 const _closingCash=V.closing;V.closing=()=>{let html=_closingCash();if(!can('profit')||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||firstOpenMonth();const m=monthPL(k);const C=cashCheck(k);
  const card=`<div class="card" style="margin-top:12px"><h2>قبل ما توزع: الفلوس المتاحة فعلًا ${C.end!=='9999'?'يوم '+dShort(C.end):''} ${ti('الربح بيتحسب على الفواتير حتى لو لسه ما اتدفعتش. هنا بنشوف الكاش اللي في إيدك بعد ما تسدد كل اللي عليك')}</h2><div class="tbl-wrap" style="margin-top:8px"><table>
@@ -361,3 +361,13 @@ const _closingBridge=V.closing;V.closing=()=>{let html=_closingBridge();if(!can(
   <tr class="tot"><td>الفلوس اللي زادت في الخزن خلال الشهر</td><td class="n">${fmt(dCash)}</td><td></td></tr></table></div>
   <p class="small muted" style="margin-top:6px">يعني ${fmt(m.net)} ربح الشهر، لكن اللي تقدر تسحبه فعلًا هو «المتاح تسحبه» تحت، بعد ما تشيل اللي عليك.</p></div>`;
  const at=html.indexOf('<div class="card" style="margin-top:12px"><h2>قبل ما توزع');return at>0?html.slice(0,at)+card+html.slice(at):html+card};
+
+// ---------- لله: تذكير بعد الإقفال وتسجيل الإخراج ----------
+const charityPaid=k=>S.expenses.filter(e=>e.cat==='لله'&&(e.note||'').includes(k)).reduce((s,e)=>s+e.amt,0);
+const charityDue=k=>{const m=monthPL(k);return Math.max(0,(m.charity||0)-charityPaid(k))};
+const _homeCh=V.home;V.home=()=>{let html=_homeCh();if(!S.ready||!me().owner||!(+S.settings.charityPct))return html;const cur=curMonth();let out='';
+ for(let i=1;i<=3;i++){const k=addMonth(cur,-i);if(!isClosed(k))continue;const d=charityDue(k);if(d>0.5)out+=`<div class="alert info" style="margin-bottom:12px"><span class="dot"></span><div style="flex:1"><b>لله عن ${mName(k)}: ${money(d)}</b><div class="small">${fmt(S.settings.charityPct,1)}% من مبيعات الشهر. لما تخرجها دوس «تم الإخراج»</div></div><button class="btn sm" data-a="charityPay" data-v="${k}" data-amt="${d.toFixed(2)}">تم الإخراج</button></div>`}
+ return out+html};
+A.charityPay=el=>{const k=el.dataset.v,amt=+el.dataset.amt;sheet(`<h2>لله عن ${mName(k)}</h2><div class="fgrid"><div class="field"><label for="ch-a">المبلغ</label><input id="ch-a" type="number" value="${Math.round(amt*100)/100}"></div><div class="field"><label for="ch-t">طلعت من أنهي خزنة</label><select id="ch-t">${S.treasuries.map(t=>`<option value="${t.id}" ${t.id==='t7'?'selected':''}>${esc(t.holder)} — ${esc(t.method)}</option>`).join('')}</select></div></div>
+ <p class="small muted" style="margin-top:6px">مش هتتحسب مصروف تاني، لأنها محسوبة خلاص في قائمة دخل ${mName(k)}.</p><button class="btn block" style="margin-top:12px" data-a="charityPaySave" data-v="${k}">تم الإخراج</button>`)};
+A.charityPaySave=async el=>{if(_busy)return;const k=el.dataset.v;const v=num('ch-a');if(v<=0)return;_busy=true;try{await rpc('add_expense',{p:{cat:'لله',amount:v,treasury_id:val('ch-t'),note:'عن '+k}});closeSheet();await refresh();toast('اتسجل إخراج '+money(v))}finally{_busy=false}};
