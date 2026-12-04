@@ -29,7 +29,7 @@ V.home=()=>{const sv=stockValue();const pay=S.suppliers.reduce((s,x)=>s+supLedge
  S.suppliers.forEach(s=>{const L=supLedger(s.id);if(L.overdue>0)alerts.push(['bad',`مستحق لـ ${s.name} عدّى ميعاده`,money(L.overdue),'suppliers','list']);else if(L.soon>0)alerts.push(['info',`مستحق لـ ${s.name} خلال 3 أيام`,money(L.soon),'suppliers','list'])});
  S.products.filter(p=>!p.comps.length).forEach(p=>alerts.push(['info',`${p.name} من غير مكونات`,'تكلفته مش محسوبة','products']));
  S.materials.filter(m=>m.min&&m.stock<m.min).forEach(m=>alerts.push(['warn',`${m.name} قرّب يخلص`,`الرصيد ${fmt(m.stock/m.size,1)} ${m.pu}`,'materials']));
- const steps=[[S.settings.cr||S.settings.phones,'بيانات المصنع والفاتورة','prefs'],[S.treasuries.some(t=>t.opening),'أرصدة الخزن الافتتاحية','prefs'],[S.suppliers.length,'الموردين','suppliers'],[S.materials.length,'الخامات وأسعارها','materials'],[S.recipes.length,'المكونات النص مصنعة','recipes'],[S.products.length,'المنتجات','products'],[S.users.length>1,'المستخدمين (حمزة وغيره)','users']];
+ const steps=[[S.settings.cr||S.settings.phones,'بيانات المصنع والفاتورة','prefs'],[S.treasuries.some(t=>t.opening)||(S.settings.opening&&S.settings.opening.date),'أرصدة الخزن يوم بداية السيستم','prefs'],[S.suppliers.length,'الموردين','suppliers'],[S.materials.length,'الخامات وأسعارها','materials'],[S.recipes.length,'المكونات النص مصنعة','recipes'],[S.products.length,'المنتجات','products'],[S.users.length>1,'المستخدمين (حمزة وغيره)','users']];
  const done=steps.filter(s=>s[0]).length;
  return head('لوحة التحكم','الأوردرات والتحصيل والمخزن والفود كوست في مكان واحد')+`
  ${done<steps.length&&me().owner?`<div class="card" style="margin-bottom:14px"><div class="between"><h2>ابدأ تجهيز السيستم</h2><span class="pill acc">${done} من ${steps.length}</span></div><div class="bar" style="margin:10px 0"><i style="width:${done/steps.length*100}%"></i></div><div class="list">${steps.map(s=>`<div class="li click" data-a="go" data-v="${s[2]}"><div class="main"><div class="t">${s[0]?'✓ ':'○ '}${s[1]}</div></div><span class="pill ${s[0]?'ok':''}">${s[0]?'تمام':'سجّل'}</span></div>`).join('')}</div></div>`:''}
@@ -149,3 +149,21 @@ A.saveProd=async()=>{prodMeta();const p=EP;if(!p.name.trim()){toast('اكتب ا
  if(!isNew&&p._price!=null&&p._price!==prod(p.id).price&&can('editPrices')){const nw=p._price;delete p._price;await saveProductRow(p);await rpc('set_product_price',{p_id:p.id,p_price:nw,p_how:'تعديل من شاشة المنتج'})}else await saveProductRow(p);
  closeSheet();await refresh();toast('اتحفظ المنتج')};
 A.delProd=async()=>{await dbx(sb.from('products').delete().eq('id',EP.id));closeSheet();await refresh();toast('اتحذف المنتج')};
+
+// ---------- PERIOD PICKER (شهر / 3 / 6 / سنة / فترة) ----------
+function _mEnd(k){const [y,m]=k.split('-').map(Number);return k+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')}
+function _mAdd(k,n){let [y,m]=k.split('-').map(Number);m+=n;while(m>12){m-=12;y++}while(m<1){m+=12;y--}return y+'-'+String(m).padStart(2,'0')}
+const _MN=k=>{const [y,m]=k.split('-').map(Number);return MONTHS[m-1]+' '+y};
+function period(key){const cur=today().slice(0,7);const P=TAB[key+'P']||'m';const mk=TAB[key+'M']||cur;let from,to,lbl;
+ if(P==='m'){from=mk+'-01';to=_mEnd(mk);lbl=_MN(mk)}
+ else if(P==='3'||P==='6'||P==='12'){const n=+P;from=_mAdd(cur,-(n-1))+'-01';to=_mEnd(cur);lbl='آخر '+(n===12?'سنة':n+' شهور')}
+ else if(P==='c'){from=TAB[key+'F']||cur+'-01';to=TAB[key+'T']||today();lbl=dShort(from)+' ← '+dShort(to)}
+ else{from='0000';to='9999';lbl='كل الفترات'}
+ const months=[];for(let i=0;i<12;i++)months.push(_mAdd(cur,-i));
+ const html=`<div class="card flat" style="margin-bottom:10px;padding:10px"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+  <select data-chg="perM" data-k="${key}" style="width:auto">${months.map(m=>`<option value="${m}" ${P==='m'&&m===mk?'selected':''}>${_MN(m)}${m===cur?' (الشهر ده)':''}</option>`).join('')}</select>
+  <div class="seg" style="flex:1;min-width:260px">${[['m','شهر'],['3','3 شهور'],['6','6 شهور'],['12','سنة'],['c','فترة'],['all','الكل']].map(([v,t])=>`<button class="${P===v?'on':''}" data-a="perP" data-k="${key}" data-v="${v}">${t}</button>`).join('')}</div></div>
+  ${P==='c'?`<div class="row" style="margin-top:8px;gap:8px"><input type="date" id="pf-${key}" value="${from}" data-chg="perC" data-k="${key}"><input type="date" id="pt-${key}" value="${to}" data-chg="perC" data-k="${key}"></div>`:''}</div>`;
+ return {from,to,lbl,html,in:d=>{d=(d||'').slice(0,10);return d>=from&&d<=to}}}
+A.perP=el=>{TAB[el.dataset.k+'P']=el.dataset.v;render()};A.perM=el=>{TAB[el.dataset.k+'P']='m';TAB[el.dataset.k+'M']=el.value;render()};
+A.perC=el=>{const k=el.dataset.k;TAB[k+'F']=val('pf-'+k);TAB[k+'T']=val('pt-'+k);render()};
