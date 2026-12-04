@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='4.3.2 · تذكير لله';const APP_BATCH=3;
+const APP_VERSION='4.3.3 · تصفية الخزن بأرصدة آخر الشهر';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -1929,23 +1929,23 @@ A.repXlsx=async()=>{const X=await loadXLSX();const P=period('rep');const R=repDa
 // ---------- تصفية الخزن وقت الإقفال + الخزنة الرئيسية ----------
 const MAIN_T='t7';
 const _closingSweep=V.closing;V.closing=()=>{let html=_closingSweep();if(!me().owner||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||firstOpenMonth();const main=tre(MAIN_T);if(!main)return html;
- const ts=S.treasuries.filter(t=>t.id!==MAIN_T&&Math.abs(t.bal)>0.5);const C=cashCheck(k);const mb=C.tbal(main);
+ const C=cashCheck(k);const mb=C.tbal(main);const ts=S.treasuries.filter(t=>t.id!==MAIN_T&&Math.abs(C.tbal(t))>0.5).map(t=>Object.assign({},t,{bal:C.tbal(t)}));const swD=C.end==='9999'?today():C.end;
  const dues=C.sup+C.acc+C.held+C.char;
- const card=`<div class="card" style="margin-top:12px"><h2>تصفية الخزن ${ti('بعد الإقفال بتنقل الفلوس من كل خزنة للخزنة الرئيسية عندك. اللي هتسيبه في أي خزنة بيترحل للشهر الجاي في نفس الخزنة')}</h2>
+ const card=`<div class="card" style="margin-top:12px"><h2>تصفية خزن ${mName(k)} ${ti('بتنقل رصيد كل خزنة يوم آخر الشهر للخزنة الرئيسية، والتحويل بيتسجل بتاريخ آخر الشهر. حركات الشهر اللي بعده مش بتتلمس')}</h2><p class="small muted" style="margin-top:4px">الأرصدة دي يوم ${dShort(swD)} بس، وأي حركات بعد اليوم ده مش داخلة.</p>
   ${ts.length?`<div class="tbl-wrap" style="margin-top:8px"><table><tr><th>الخزنة</th><th class="n">الرصيد</th><th class="n">هتستلم منها</th><th class="n">هيترحل فيها</th></tr>
   ${ts.map(t=>`<tr><td>${esc(t.holder)} — ${esc(t.method)}</td><td class="n ${t.bal<0?'down':''}">${fmt(t.bal)}</td><td class="n">${t.bal>0?`<input class="inp-sm" type="number" id="sw-${t.id}" value="${Math.round(t.bal)}" data-chg="swUpd" data-v="${t.id}" max="${t.bal}">`:'<span class="small down">بالسالب</span>'}</td><td class="n" id="swl-${t.id}">${t.bal>0?'0':fmt(t.bal)}</td></tr>`).join('')}</table></div>
   ${ts.some(t=>t.bal<0)?`<p class="small muted" style="margin-top:6px">الخزنة اللي بالسالب معناها اتصرف منها أكتر من اللي دخلها. ده غالبًا لأن الفلوس اتحصّلت على خزنة تانية لنفس الشخص (إنستا أو فودافون). اعمل «تحويل بين الخزن» من خزنته التانية يغطي السالب قبل التصفية.</p>`:''}
-  <button class="btn block" style="margin-top:10px" data-a="sweepGo" data-k="${k}">انقل للخزنة الرئيسية</button>`:`<p class="small muted" style="margin-top:6px">كل الخزن فاضية، مفيش حاجة تتنقل.</p>`}</div>
+  <button class="btn block" style="margin-top:10px" data-a="sweepGo" data-k="${k}" data-d="${swD}">انقل للخزنة الرئيسية</button>`:`<p class="small muted" style="margin-top:6px">✓ خزن ${mName(k)} اتصفّت، مفيش حاجة تتنقل.</p>`}</div>
   <div class="card" style="margin-top:12px"><h2>الخزنة الرئيسية (عندك) ${ti('الفلوس اللي اتجمعت عندك من الخزن. بتسدد منها الموردين واللي عليك، والباقي هو أرباحك')}</h2><div class="tbl-wrap" style="margin-top:8px"><table>
   <tr><td>رصيد الخزنة الرئيسية${C.end!=='9999'?' يوم '+dShort(C.end):''}</td><td class="n b">${fmt(mb)}</td></tr>
   <tr><td>− علينا للموردين</td><td class="n down">${fmt(C.sup)}</td></tr>${C.acc?`<tr><td>− مصروفات مستحقة</td><td class="n down">${fmt(C.acc)}</td></tr>`:''}${C.held?`<tr><td>− محتجز للشركاء (حمزة وغيره)</td><td class="n down">${fmt(C.held)}</td></tr>`:''}${C.char?`<tr><td>− لله / جمعية خيرية (لسه ما اتصرفتش)</td><td class="n down">${fmt(C.char)}</td></tr>`:''}
   <tr class="tot"><td>المفروض يفضلك (أرباحك بعد ما تسدد كل اللي عليك)</td><td class="n ${mb-dues>=0?'up':'down'}">${fmt(mb-dues)}</td></tr></table></div>
   ${mb-dues<0?`<p class="small down" style="margin-top:6px">الخزنة الرئيسية لوحدها مش مكفية اللي عليك. الباقي لسه في الخزن التانية أو عند العملاء.</p>`:''}</div>`;
  const at=html.lastIndexOf('<div class="card" style="margin-top:12px"><h2>توزيع الأرباح');return at>0?html.slice(0,at)+card+html.slice(at):html+card};
-A.swUpd=el=>{const t=tre(el.dataset.v);let v=+el.value||0;if(v>t.bal){v=Math.round(t.bal);el.value=v}if(v<0){v=0;el.value=0}const c=document.getElementById('swl-'+t.id);if(c)c.textContent=fmt(t.bal-v)};
-A.sweepGo=async el=>{if(_busy)return;const k=el.dataset.k;const ts=S.treasuries.filter(t=>t.id!==MAIN_T&&t.bal>0.5).map(t=>({t,v:Math.min(t.bal,num('sw-'+t.id))})).filter(x=>x.v>0);if(!ts.length){toast('مفيش مبالغ');return}
+A.swUpd=el=>{const k=TAB.closeMonth||firstOpenMonth();const C=cashCheck(k);const t0=tre(el.dataset.v);const t={id:t0.id,bal:C.tbal(t0)};let v=+el.value||0;if(v>t.bal){v=Math.round(t.bal);el.value=v}if(v<0){v=0;el.value=0}const c=document.getElementById('swl-'+t.id);if(c)c.textContent=fmt(t.bal-v)};
+A.sweepGo=async el=>{if(_busy)return;const k=el.dataset.k,d=el.dataset.d;const C=cashCheck(k);const ts=S.treasuries.filter(t=>t.id!==MAIN_T&&C.tbal(t)>0.5).map(t=>({t,v:Math.min(C.tbal(t),num('sw-'+t.id))})).filter(x=>x.v>0);if(!ts.length){toast('مفيش مبالغ');return}
  const tot=ts.reduce((s,x)=>s+x.v,0);if(!confirm(`هيتنقل ${fmt(tot)} ج للخزنة الرئيسية من ${ts.length} خزنة. تمام؟`))return;_busy=true;
- try{for(const x of ts)await rpc('transfer_cash',{p_from:x.t.id,p_to:MAIN_T,p_amount:+x.v.toFixed(2),p_note:'تصفية '+mName(k)+' '+tName(x.t.id)+' ← الخزنة الرئيسية'});await refresh();toast('اتنقل '+money(tot)+' للخزنة الرئيسية')}finally{_busy=false}};
+ try{for(const x of ts)await rpc('transfer_cash_d',{p_from:x.t.id,p_to:MAIN_T,p_amount:+x.v.toFixed(2),p_note:'تصفية '+mName(k)+' '+tName(x.t.id)+' ← الخزنة الرئيسية',p_d:d});await refresh();toast('اتنقل '+money(tot)+' للخزنة الرئيسية')}finally{_busy=false}};
 
 // ---------- ليه الفلوس غير الربح؟ ----------
 const _closingBridge=V.closing;V.closing=()=>{let html=_closingBridge();if(!can('profit')||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||firstOpenMonth();const m=monthPL(k);
