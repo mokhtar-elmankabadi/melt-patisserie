@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='4.3.3 · تصفية الخزن بأرصدة آخر الشهر';const APP_BATCH=3;
+const APP_VERSION='4.3.4 · توضيح الفود كوست';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -315,10 +315,12 @@ function recInfo(id){if(_memo[id])return _memo[id];const r=rec(id);if(!r)return 
  return _memo[id]={unit:r.yield?(batch-byVal)/r.yield:0,batch,byVal,byUnit}}
 const ohMonthly=()=>+S.settings.ohMonthly||0, ohUnits=()=>+S.settings.ohUnits||1500, ohPerUnit=()=>ohMonthly()/Math.max(1,ohUnits());
 let _ohBusy=false;
-function ohAuto(){if(_memo.__oh)return _memo.__oh;if(_ohBusy)return {pct:0,k:null};_ohBusy=true;try{const cur=today().slice(0,7);let ref=null;
+let _ohC=null,_ohSig='';
+function ohAuto(){const sig=[S.orders&&S.orders.length,S.expenses&&S.expenses.length,S.purchases&&S.purchases.length,S.staff&&S.staff.length,Object.keys(S.counts||{}).length,today()].join('|');if(_ohC&&_ohSig===sig)return _ohC;if(_ohBusy)return {pct:0,k:null};_ohBusy=true;try{const r=_ohCalc();if(r.k){_ohC=r;_ohSig=sig}return r}finally{_ohBusy=false}}
+function _ohCalc(){{const cur=today().slice(0,7);let ref=null;
  for(let i=1;i<=6&&!ref;i++){const k=_mAdd(cur,-i);const m=monthPL(k);if(m.sales>0)ref={k,m}}if(!ref){const m=monthPL(cur);if(m.sales>0)ref={k:cur,m}}
- if(!ref)return _memo.__oh={pct:0,k:null};const m=ref.m,sl=m.sales;const ch=m.charity||0;
- return _memo.__oh={k:ref.k,pct:(m.exp+ch)/sl,labor:m.payroll/sl,other:(m.exp-m.payroll)/sl,charity:ch/sl,food:m.cogs/sl,byCat:m.byCat,exp:m.exp,sales:sl,payroll:m.payroll}}finally{_ohBusy=false}}
+ if(!ref)return {pct:0,k:null};const m=ref.m,sl=m.sales;const ch=m.charity||0;
+ return {k:ref.k,pct:(m.exp+ch)/sl,labor:m.payroll/sl,other:(m.exp-m.payroll)/sl,charity:ch/sl,food:m.cogs/sl,byCat:m.byCat,exp:m.exp,sales:sl,payroll:m.payroll}}}
 const pOH=p=>p.price*ohAuto().pct, pFull=p=>pcost(p).mat+pOH(p);
 function pcost(p){const k='p:'+p.id;if(_memo[k])return _memo[k];return _memo[k]=pcost0(p)}
 function pcost0(p){const ing=p.comps.reduce((s,x)=>s+x.q*unitCost(x.k,x.id),0);const pack=p.pack.reduce((s,x)=>s+(x.perCarton?x.q*unitCost('m',x.id)/(p.ppc||1):x.q*unitCost('m',x.id)),0);const m=ing+pack,oh=ohPerUnit()*(p.w||1);return {ing,pack,mat:m,oh,full:m+oh,missing:!p.comps.length}}
@@ -493,7 +495,7 @@ V.costing=()=>{if(!can('cost'))return head('الفود كوست والتسعير
  if(tb.cur==='plans')body=rows.length?`${O.k?`<div class="card" style="margin-bottom:12px"><h2>من كل 100 جنيه مبيعات في ${mName(O.k)} ${ti('محسوبة تلقائي من أرقام آخر شهر فيه مبيعات. مش محتاج تكتب حاجة بإيدك')}</h2>
   <div style="display:flex;height:26px;border-radius:8px;overflow:hidden;margin-top:10px;font-size:11px;color:#fff;text-align:center;line-height:26px">${[['خامات',O.food,'#b0703a'],['عمالة',O.labor,'#7a5a9e'],['مصاريف',O.other,'#5a7fa0'],['لله',O.charity,'#8a8a8a'],['صافي',Math.max(0,1-O.food-O.pct),'#4f9a6a']].filter(x=>x[1]>0.005).map(([l,v,c])=>`<div style="width:${v*100}%;background:${c}" title="${l}">${v>0.06?l+' '+fmt(v*100,0):''}</div>`).join('')}</div>
   <div class="grid4" style="margin-top:10px">${kpi('الخامات (فود كوست)',pct(O.food))}${kpi('العمالة',pct(O.labor),'من المصروفات '+pct(O.payroll/((O.exp)||1)))}${kpi('إيجار وكهربا وباقي المصاريف',pct(O.other+O.charity))}${kpi('الصافي الفعلي',`<span class="${1-O.food-O.pct>=0?'up':'down'}">${pct(1-O.food-O.pct)}</span>`,'',{hl:1})}</div></div>`:''}
-  <div class="seg" style="margin-bottom:12px;max-width:560px"><button class="${base==='mat'?'on':''}" data-a="costBase" data-v="mat">التسعير على الخامات</button><button class="${base==='full'?'on':''}" data-a="costBase" data-v="full">التسعير على التكلفة الكاملة</button></div>
+  <div class="row" style="margin-bottom:12px;gap:8px;align-items:center;flex-wrap:wrap"><span class="small muted">الأسعار المقترحة (آخر ٤ أعمدة) محسوبة على:</span><div class="seg" style="max-width:420px"><button class="${base==='mat'?'on':''}" data-a="costBase" data-v="mat">الخامات بس</button><button class="${base==='full'?'on':''}" data-a="costBase" data-v="full">التكلفة الكاملة</button></div></div>
   <div class="card"><div class="tbl-wrap"><table><tr><th>الصنف</th><th class="n">سعر البيع</th><th class="n">تكلفة الخامات</th><th class="n">نسبتها</th><th class="n">التكلفة الكاملة ${ti('الخامات + نصيب القطعة من العمالة والإيجار والكهربا وباقي المصاريف، محسوب تلقائي من آخر شهر')}</th><th class="n">نسبتها</th>${can('profit')?`<th class="n">صافي القطعة ${ti('سعر البيع − التكلفة الكاملة')}</th>`:''}${PLANS.map(x=>`<th class="n">سعر لتكلفة ${x*100}% ${ti('السعر اللي يخلي التكلفة '+x*100+'% من سعر البيع، على حسب الزرار اللي فوق')}</th>`).join('')}</tr>
   ${S.brands.map(B=>['mini','cake'].map(cat=>{const rr=rows.filter(r=>r.p.brand===B.id&&r.p.cat===cat);return rr.length?`<tr><td colspan="11" class="small b" style="background:var(--surface2);color:var(--accent)">${esc(B.name)} · ${catLbl(B.id,cat)}</td></tr>`+rr.map(r=>{const f1=r.c.mat/r.p.price,f2=r.full/r.p.price;return `<tr class="click" data-a="prodDetail" data-v="${r.p.id}"><td>${esc(r.p.name)}</td><td class="n b">${fmt(r.p.price)}</td><td class="n">${fmt(r.c.mat,2)}</td><td class="n"><span class="pill ${f1>0.6?'bad':f1>0.45?'warn':'ok'}">${pct(f1)}</span></td><td class="n">${fmt(r.full,2)}</td><td class="n"><span class="pill ${f2>1?'bad':f2>0.85?'warn':'ok'}">${pct(f2)}</span></td>${can('profit')?`<td class="n ${r.p.price-r.full<0?'down':'up'}">${fmt(r.p.price-r.full,2)}</td>`:''}${PLANS.map(x=>`<td class="n">${fmt(r.cost/x,2)}</td>`).join('')}</tr>`}).join(''):''}).join('')).join('')}</table></div>
   <p class="note" style="margin-top:10px">التكلفة الكاملة = الخامات + ${pct(O.pct)} من سعر البيع (العمالة والإيجار والكهربا وباقي مصاريف ${O.k?mName(O.k):'الشهر'}). لو التكلفة الكاملة فوق 100% يبقى الصنف ده بيخسر بعد المصاريف.</p></div>

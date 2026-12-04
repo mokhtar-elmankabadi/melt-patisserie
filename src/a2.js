@@ -8,10 +8,12 @@ function recInfo(id){if(_memo[id])return _memo[id];const r=rec(id);if(!r)return 
  return _memo[id]={unit:r.yield?(batch-byVal)/r.yield:0,batch,byVal,byUnit}}
 const ohMonthly=()=>+S.settings.ohMonthly||0, ohUnits=()=>+S.settings.ohUnits||1500, ohPerUnit=()=>ohMonthly()/Math.max(1,ohUnits());
 let _ohBusy=false;
-function ohAuto(){if(_memo.__oh)return _memo.__oh;if(_ohBusy)return {pct:0,k:null};_ohBusy=true;try{const cur=today().slice(0,7);let ref=null;
+let _ohC=null,_ohSig='';
+function ohAuto(){const sig=[S.orders&&S.orders.length,S.expenses&&S.expenses.length,S.purchases&&S.purchases.length,S.staff&&S.staff.length,Object.keys(S.counts||{}).length,today()].join('|');if(_ohC&&_ohSig===sig)return _ohC;if(_ohBusy)return {pct:0,k:null};_ohBusy=true;try{const r=_ohCalc();if(r.k){_ohC=r;_ohSig=sig}return r}finally{_ohBusy=false}}
+function _ohCalc(){{const cur=today().slice(0,7);let ref=null;
  for(let i=1;i<=6&&!ref;i++){const k=_mAdd(cur,-i);const m=monthPL(k);if(m.sales>0)ref={k,m}}if(!ref){const m=monthPL(cur);if(m.sales>0)ref={k:cur,m}}
- if(!ref)return _memo.__oh={pct:0,k:null};const m=ref.m,sl=m.sales;const ch=m.charity||0;
- return _memo.__oh={k:ref.k,pct:(m.exp+ch)/sl,labor:m.payroll/sl,other:(m.exp-m.payroll)/sl,charity:ch/sl,food:m.cogs/sl,byCat:m.byCat,exp:m.exp,sales:sl,payroll:m.payroll}}finally{_ohBusy=false}}
+ if(!ref)return {pct:0,k:null};const m=ref.m,sl=m.sales;const ch=m.charity||0;
+ return {k:ref.k,pct:(m.exp+ch)/sl,labor:m.payroll/sl,other:(m.exp-m.payroll)/sl,charity:ch/sl,food:m.cogs/sl,byCat:m.byCat,exp:m.exp,sales:sl,payroll:m.payroll}}}
 const pOH=p=>p.price*ohAuto().pct, pFull=p=>pcost(p).mat+pOH(p);
 function pcost(p){const k='p:'+p.id;if(_memo[k])return _memo[k];return _memo[k]=pcost0(p)}
 function pcost0(p){const ing=p.comps.reduce((s,x)=>s+x.q*unitCost(x.k,x.id),0);const pack=p.pack.reduce((s,x)=>s+(x.perCarton?x.q*unitCost('m',x.id)/(p.ppc||1):x.q*unitCost('m',x.id)),0);const m=ing+pack,oh=ohPerUnit()*(p.w||1);return {ing,pack,mat:m,oh,full:m+oh,missing:!p.comps.length}}
