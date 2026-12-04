@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='4.2.0 · إقفال الشهر وتصفية الخزن';const APP_BATCH=3;
+const APP_VERSION='4.2.1 · فتح أول شهر مش مقفول';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -1014,6 +1014,7 @@ const monthEnd=k=>{const [y,m]=k.split('-').map(Number);return k+'-'+String(new 
 const cairoDate=ts=>new Date(ts).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
 const cairoTime=ts=>ts?new Date(ts).toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'}):'—';
 const isClosed=k=>(S.closedM||[]).includes(k);
+function firstOpenMonth(){const cur=curMonth();let k=addMonth(cur,-6);while(k<cur){if(!isClosed(k)&&(S.orders.some(o=>outMonth(o)===k)||S.expenses.some(e=>inMonth(e.d,k))||S.purchases.some(p=>inMonth(p.d,k))))return k;k=addMonth(k,1)}return cur}
 const staffOf=id=>byId(S.staff,id);
 const outMonth=o=>(o.outAt?cairoDate(o.outAt):o.date).slice(0,7);
 const minToH=m=>{m=Math.round(m||0);return m>=60?Math.floor(m/60)+' س '+(m%60?m%60+' د':''):m+' د'};
@@ -1269,7 +1270,7 @@ V.closing=()=>{if(!can('profit'))return head('الإقفال والتقارير'
  const tb=tabs([['month','الإقفال الشهري'],['year','السنوي والمقارنة'],['log','سجل الفتح والقفل']],'month');
  if(tb.cur==='log')return head('الإقفال والتقارير')+tb.html+`<div class="card"><div class="list">${(S.closeLog||[]).map(l=>`<div class="li"><div class="main"><div class="t">${l.action==='close'?'🔒 قفل':'🔓 فتح'} ${/Y$/.test(l.month)?'سنة '+l.month.slice(0,4):mName(l.month)}</div><div class="s">${esc(l.by_name||'')} · ${new Date(l.at).toLocaleString('ar-EG')}${l.note?' · '+esc(l.note):''}</div></div></div>`).join('')||'<div class="empty">لسه</div>'}</div></div>`;
  if(tb.cur==='year')return head('الإقفال والتقارير')+tb.html+yearView();
- const keys=recentMonths(6);const k=TAB.closeMonth||curMonth();const m=monthPL(k);const c=S.closings[k];const reserve=TAB.reserve!=null&&TAB.reserveK===k?TAB.reserve:(c?c.reserve:0);const dist=m.closed&&c?c.dist.map(d=>({p:byId(S.partners,d.partner_id)||{name:d.name},amt:d.amount,how:d.how})):distribute(m.net,reserve,k);
+ const keys=recentMonths(6);const k=TAB.closeMonth||firstOpenMonth();const m=monthPL(k);const c=S.closings[k];const reserve=TAB.reserve!=null&&TAB.reserveK===k?TAB.reserve:(c?c.reserve:0);const dist=m.closed&&c?c.dist.map(d=>({p:byId(S.partners,d.partner_id)||{name:d.name},amt:d.amount,how:d.how})):distribute(m.net,reserve,k);
  const ck=m.closed?[]:closeChecklist(k);const canClose=ck.every(x=>!x.hard||x.ok);const fixedMissing=(S.settings.fixedCats||[]).filter(cat=>!S.expenses.some(e=>inMonth(e.d,k)&&e.cat===cat&&!e.acc)&&!S.accruals.some(a=>a.m===k&&a.cat===cat));
  const lastAmt=cat=>{const e=S.expenses.filter(x=>x.cat===cat).slice(-1)[0];return e?e.amt:0};
  return head('الإقفال والتقارير','قائمة الدخل، وتوزيع الأرباح، وقفل الشهر')+tb.html+monthTabs(keys,k,'closeMonth')+
@@ -1844,7 +1845,7 @@ function cashCheck(){const cash=S.treasuries.reduce((s,t)=>s+t.bal,0);const cust
  const sup_=S.suppliers.reduce((s,x)=>s+Math.max(0,supLedger(x.id).bal),0);const acc=S.accruals.reduce((s,a)=>s+Math.max(0,a.amt-(a.paid||0)),0);
  const held=S.partners.filter(p=>!p.exited).reduce((s,p)=>s+Math.max(0,pBal(p)),0);const recv=S.customers.reduce((s,c)=>s+Math.max(0,custLedger(c.id).bal),0);
  return {cash,cust,sup:sup_,acc,held,recv,free:cash+cust-sup_-acc-held}}
-const _closingCash=V.closing;V.closing=()=>{let html=_closingCash();if(!can('profit')||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||curMonth();const m=monthPL(k);const C=cashCheck();
+const _closingCash=V.closing;V.closing=()=>{let html=_closingCash();if(!can('profit')||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||firstOpenMonth();const m=monthPL(k);const C=cashCheck();
  const card=`<div class="card" style="margin-top:12px"><h2>قبل ما توزع: الفلوس المتاحة فعلًا ${ti('الربح بيتحسب على الفواتير حتى لو لسه ما اتدفعتش. هنا بنشوف الكاش اللي في إيدك بعد ما تسدد كل اللي عليك')}</h2><div class="tbl-wrap" style="margin-top:8px"><table>
   <tr><td>الفلوس في الخزن</td><td class="n">${fmt(C.cash)}</td></tr>${C.cust?`<tr><td>عهدة مع المناديب</td><td class="n">${fmt(C.cust)}</td></tr>`:''}
   <tr><td>− علينا للموردين</td><td class="n down">${fmt(C.sup)}</td></tr>${C.acc?`<tr><td>− مصروفات مستحقة لسه ما اتدفعتش</td><td class="n down">${fmt(C.acc)}</td></tr>`:''}${C.held?`<tr><td>− محتجز للشركاء (حصص لسه ما اتصرفتش)</td><td class="n down">${fmt(C.held)}</td></tr>`:''}
@@ -1911,7 +1912,7 @@ A.repXlsx=async()=>{const X=await loadXLSX();const P=period('rep');const R=repDa
 
 // ---------- تصفية الخزن وقت الإقفال + الخزنة الرئيسية ----------
 const MAIN_T='t7';
-const _closingSweep=V.closing;V.closing=()=>{let html=_closingSweep();if(!me().owner||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||curMonth();const main=tre(MAIN_T);if(!main)return html;
+const _closingSweep=V.closing;V.closing=()=>{let html=_closingSweep();if(!me().owner||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||firstOpenMonth();const main=tre(MAIN_T);if(!main)return html;
  const ts=S.treasuries.filter(t=>t.id!==MAIN_T&&Math.abs(t.bal)>0.5);const C=cashCheck();
  const dues=C.sup+C.acc+C.held;
  const card=`<div class="card" style="margin-top:12px"><h2>تصفية الخزن ${ti('بعد الإقفال بتنقل الفلوس من كل خزنة للخزنة الرئيسية عندك. اللي هتسيبه في أي خزنة بيترحل للشهر الجاي في نفس الخزنة')}</h2>

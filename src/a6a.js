@@ -7,6 +7,7 @@ const monthEnd=k=>{const [y,m]=k.split('-').map(Number);return k+'-'+String(new 
 const cairoDate=ts=>new Date(ts).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
 const cairoTime=ts=>ts?new Date(ts).toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'}):'—';
 const isClosed=k=>(S.closedM||[]).includes(k);
+function firstOpenMonth(){const cur=curMonth();let k=addMonth(cur,-6);while(k<cur){if(!isClosed(k)&&(S.orders.some(o=>outMonth(o)===k)||S.expenses.some(e=>inMonth(e.d,k))||S.purchases.some(p=>inMonth(p.d,k))))return k;k=addMonth(k,1)}return cur}
 const staffOf=id=>byId(S.staff,id);
 const outMonth=o=>(o.outAt?cairoDate(o.outAt):o.date).slice(0,7);
 const minToH=m=>{m=Math.round(m||0);return m>=60?Math.floor(m/60)+' س '+(m%60?m%60+' د':''):m+' د'};
@@ -262,7 +263,7 @@ V.closing=()=>{if(!can('profit'))return head('الإقفال والتقارير'
  const tb=tabs([['month','الإقفال الشهري'],['year','السنوي والمقارنة'],['log','سجل الفتح والقفل']],'month');
  if(tb.cur==='log')return head('الإقفال والتقارير')+tb.html+`<div class="card"><div class="list">${(S.closeLog||[]).map(l=>`<div class="li"><div class="main"><div class="t">${l.action==='close'?'🔒 قفل':'🔓 فتح'} ${/Y$/.test(l.month)?'سنة '+l.month.slice(0,4):mName(l.month)}</div><div class="s">${esc(l.by_name||'')} · ${new Date(l.at).toLocaleString('ar-EG')}${l.note?' · '+esc(l.note):''}</div></div></div>`).join('')||'<div class="empty">لسه</div>'}</div></div>`;
  if(tb.cur==='year')return head('الإقفال والتقارير')+tb.html+yearView();
- const keys=recentMonths(6);const k=TAB.closeMonth||curMonth();const m=monthPL(k);const c=S.closings[k];const reserve=TAB.reserve!=null&&TAB.reserveK===k?TAB.reserve:(c?c.reserve:0);const dist=m.closed&&c?c.dist.map(d=>({p:byId(S.partners,d.partner_id)||{name:d.name},amt:d.amount,how:d.how})):distribute(m.net,reserve,k);
+ const keys=recentMonths(6);const k=TAB.closeMonth||firstOpenMonth();const m=monthPL(k);const c=S.closings[k];const reserve=TAB.reserve!=null&&TAB.reserveK===k?TAB.reserve:(c?c.reserve:0);const dist=m.closed&&c?c.dist.map(d=>({p:byId(S.partners,d.partner_id)||{name:d.name},amt:d.amount,how:d.how})):distribute(m.net,reserve,k);
  const ck=m.closed?[]:closeChecklist(k);const canClose=ck.every(x=>!x.hard||x.ok);const fixedMissing=(S.settings.fixedCats||[]).filter(cat=>!S.expenses.some(e=>inMonth(e.d,k)&&e.cat===cat&&!e.acc)&&!S.accruals.some(a=>a.m===k&&a.cat===cat));
  const lastAmt=cat=>{const e=S.expenses.filter(x=>x.cat===cat).slice(-1)[0];return e?e.amt:0};
  return head('الإقفال والتقارير','قائمة الدخل، وتوزيع الأرباح، وقفل الشهر')+tb.html+monthTabs(keys,k,'closeMonth')+

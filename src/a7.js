@@ -254,7 +254,7 @@ function cashCheck(){const cash=S.treasuries.reduce((s,t)=>s+t.bal,0);const cust
  const sup_=S.suppliers.reduce((s,x)=>s+Math.max(0,supLedger(x.id).bal),0);const acc=S.accruals.reduce((s,a)=>s+Math.max(0,a.amt-(a.paid||0)),0);
  const held=S.partners.filter(p=>!p.exited).reduce((s,p)=>s+Math.max(0,pBal(p)),0);const recv=S.customers.reduce((s,c)=>s+Math.max(0,custLedger(c.id).bal),0);
  return {cash,cust,sup:sup_,acc,held,recv,free:cash+cust-sup_-acc-held}}
-const _closingCash=V.closing;V.closing=()=>{let html=_closingCash();if(!can('profit')||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||curMonth();const m=monthPL(k);const C=cashCheck();
+const _closingCash=V.closing;V.closing=()=>{let html=_closingCash();if(!can('profit')||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||firstOpenMonth();const m=monthPL(k);const C=cashCheck();
  const card=`<div class="card" style="margin-top:12px"><h2>قبل ما توزع: الفلوس المتاحة فعلًا ${ti('الربح بيتحسب على الفواتير حتى لو لسه ما اتدفعتش. هنا بنشوف الكاش اللي في إيدك بعد ما تسدد كل اللي عليك')}</h2><div class="tbl-wrap" style="margin-top:8px"><table>
   <tr><td>الفلوس في الخزن</td><td class="n">${fmt(C.cash)}</td></tr>${C.cust?`<tr><td>عهدة مع المناديب</td><td class="n">${fmt(C.cust)}</td></tr>`:''}
   <tr><td>− علينا للموردين</td><td class="n down">${fmt(C.sup)}</td></tr>${C.acc?`<tr><td>− مصروفات مستحقة لسه ما اتدفعتش</td><td class="n down">${fmt(C.acc)}</td></tr>`:''}${C.held?`<tr><td>− محتجز للشركاء (حصص لسه ما اتصرفتش)</td><td class="n down">${fmt(C.held)}</td></tr>`:''}
@@ -321,7 +321,7 @@ A.repXlsx=async()=>{const X=await loadXLSX();const P=period('rep');const R=repDa
 
 // ---------- تصفية الخزن وقت الإقفال + الخزنة الرئيسية ----------
 const MAIN_T='t7';
-const _closingSweep=V.closing;V.closing=()=>{let html=_closingSweep();if(!me().owner||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||curMonth();const main=tre(MAIN_T);if(!main)return html;
+const _closingSweep=V.closing;V.closing=()=>{let html=_closingSweep();if(!me().owner||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||firstOpenMonth();const main=tre(MAIN_T);if(!main)return html;
  const ts=S.treasuries.filter(t=>t.id!==MAIN_T&&Math.abs(t.bal)>0.5);const C=cashCheck();
  const dues=C.sup+C.acc+C.held;
  const card=`<div class="card" style="margin-top:12px"><h2>تصفية الخزن ${ti('بعد الإقفال بتنقل الفلوس من كل خزنة للخزنة الرئيسية عندك. اللي هتسيبه في أي خزنة بيترحل للشهر الجاي في نفس الخزنة')}</h2>
