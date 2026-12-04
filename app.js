@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='3.9.1 · مشاركة المنيو';const APP_BATCH=3;
+const APP_VERSION='3.9.2 · تقطيع التورت';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -555,12 +555,14 @@ const bvars=B=>{const c=Object.assign({ink:'#7a5520',acc:'#c9a46a',acc2:'#94692c
 const menuOf=p=>Object.assign({show:true,desc:'',img:'',mode:'fixed',opts:[]},p.menu||{});
 const OPT_COLORS={'توت':'#4a3b7a','بلوبيري':'#3e4f8f','راسبيري':'#c2264b','فراولة':'#d9384f','لوتس':'#c4823e','نوتيلا':'#5a3220','شوكولاتة':'#4a2a18','كراميل':'#c98a2c','بستاشيو':'#8aa046','فستق':'#8aa046','مانجو':'#f0a020','بندق':'#8b5a2b','وايت شوكلت':'#efe2c8','أوريو':'#2b2b2b','باشن فروت':'#e0a91c','بوينو':'#b87a3d','فيريرو':'#7a4a22','روشيه':'#7a4a22'};
 const optColor=n=>{const k=Object.keys(OPT_COLORS).find(x=>n.includes(x));if(k)return OPT_COLORS[k];let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h},45%,45%)`};
+const cutsOf=p=>{const c=menuOf(p).cuts;return Array.isArray(c)&&c.length?c:[8,10,12]};
+const cutsHTML=p=>p.cat!=='cake'?'':`<div style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap"><span style="font-size:12.5px;color:var(--mk-acc2)">التقطيع حسب اختيارك:</span>${cutsOf(p).map(n=>`<span style="display:inline-block;min-width:54px;padding:4px 10px;border:1px solid var(--mk-acc);border-radius:20px;font-size:13px;color:var(--mk-ink);background:#fff">${n} قطع</span>`).join('')}</div>`;
 const optsHTML=(m,sz)=>{const o=(m.opts||[]).filter(Boolean);if(!o.length)return '';sz=sz||34;return `<div style="margin-top:8px"><div style="font-size:11px;color:var(--mk-acc2);margin-bottom:5px">يُورَّد كلاسيك بدون صوص · <span style="color:#8a7560">اقتراحات للتقديم عندك:</span></div><div style="display:flex;flex-wrap:wrap;gap:10px">${o.map(n=>`<div style="text-align:center;width:${sz+18}px"><div style="width:${sz}px;height:${sz}px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),transparent 45%),${optColor(n)};border:2px solid #fff;box-shadow:0 0 0 1px var(--mk-acc),0 3px 6px rgba(0,0,0,.15)"></div><div style="font-size:10.5px;color:#5b4a40;margin-top:3px;white-space:nowrap">${esc(n)}</div></div>`).join('')}</div></div>`};
 async function saveMenu(p,patch){const m=Object.assign(menuOf(p),patch);await dbx(sb.from('products').update({menu:m}).eq('id',p.id));p.menu=m}
 function priceHTML(p,big){const m=menuOf(p);const pr=p.price;
  if(m.mode==='request')return `<div style="font-family:'El Messiri',serif;font-size:${big?20:15}px;color:var(--mk-ink)">السعر حسب الطلب</div><div style="font-size:11px;color:#8a7560">تواصل معانا</div>`;
  const from=m.mode==='from'?'<span style="font-size:11px;color:#8a7560">يبدأ من </span>':'';
- if(p.cat==='cake'||p.ppc<=1)return `<div style="font-family:'El Messiri',serif;font-size:${big?24:17}px;color:var(--mk-ink)">${from}${fmt(pr)} <span style="font-size:12px">ج</span></div><div style="font-size:11px;color:#8a7560">${p.cat==='cake'?(p.slices?'التورتة · تتقطع '+p.slices+' قطعة':'التورتة'):'للبوكس'}</div>`;
+ if(p.cat==='cake'||p.ppc<=1)return `<div style="font-family:'El Messiri',serif;font-size:${big?24:17}px;color:var(--mk-ink)">${from}${fmt(pr)} <span style="font-size:12px">ج</span></div><div style="font-size:11px;color:#8a7560">${p.cat==='cake'?(big?'للتورتة كاملة':'التورتة · '+cutsOf(p).join(' / ')+' قطعة'):'للبوكس'}</div>`;
  return `<div style="font-family:'El Messiri',serif;font-size:${big?24:17}px;color:var(--mk-ink)">${from}${fmt(pr)} <span style="font-size:12px">ج / القطعة</span></div><div style="font-size:11.5px;color:#5b4a40">الكرتونة ${p.ppc} قطع = <b>${fmt(pr*p.ppc)} ج</b></div>`}
 function photoHTML(p,size){const m=menuOf(p);const v=bvars(brand(p.brand));if(m.img)return `<div style="width:100%;height:${size}px;border-radius:10px;background:#fff url('${esc(m.img)}') center/contain no-repeat"></div>`;
  const ch=(p.en||p.name).trim().charAt(0).toUpperCase();return `<div style="${v};width:100%;height:${size}px;border-radius:10px;background:radial-gradient(circle at 30% 25%,var(--mk-bg1),var(--mk-bg2) 70%,var(--mk-line));display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--mk-acc2)"><div style="font-family:Georgia,serif;font-style:italic;font-size:${Math.round(size*0.38)}px;line-height:1">${esc(ch)}</div><div style="font-size:10px;letter-spacing:3px;margin-top:6px">${esc(brand(p.brand).name.split(' ')[0].toUpperCase())}</div></div>`}
@@ -585,7 +587,7 @@ function menuPages(b,layout,to){const B=brand(b);const items=S.products.filter(p
   <div style="text-align:center;margin-top:22px"><div style="font-family:'El Messiri',serif;font-size:44px;line-height:1.15;color:var(--mk-ink)">${esc(p.name)}</div>
    <div style="direction:ltr;font-family:Georgia,serif;font-style:italic;font-size:20px;letter-spacing:2px;color:var(--mk-acc2);margin-top:4px">${esc(p.en||'')}</div>
    <div style="width:340px;margin:0 auto">${orn}</div>
-   <div style="font-size:16px;line-height:1.9;color:#5b4a40;max-width:560px;margin:0 auto">${esc(m.desc||p.finish||'')}</div>
+   <div style="font-size:16px;line-height:1.9;color:#5b4a40;max-width:560px;margin:0 auto">${esc(m.desc||p.finish||'')}</div>${cutsHTML(p)}
    ${(m.opts||[]).length?`<div style="display:flex;justify-content:center"><div style="text-align:center">${optsHTML(m,30).replace('display:flex;flex-wrap:wrap;gap:10px','display:flex;flex-wrap:wrap;gap:10px;justify-content:center')}</div></div>`:''}</div>
   <div style="margin:auto auto 0;min-width:300px;text-align:center;border:1.5px solid var(--mk-acc);border-radius:16px;padding:12px 26px;background:rgba(255,255,255,.7);transform:scale(1.25);transform-origin:bottom center">${priceHTML(p,true)}</div></div>`};
  [...new Set(items.map(p=>p.cat))].forEach(cat=>{items.filter(p=>p.cat===cat).forEach(p=>{
