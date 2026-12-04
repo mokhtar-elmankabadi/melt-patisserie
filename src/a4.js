@@ -42,7 +42,7 @@ function menuPages(b,layout,to){const B=brand(b);const items=S.products.filter(p
   <div style="text-align:center;margin-top:22px"><div style="font-family:'El Messiri',serif;font-size:44px;line-height:1.15;color:var(--mk-ink)">${esc(p.name)}</div>
    <div style="direction:ltr;font-family:Georgia,serif;font-style:italic;font-size:20px;letter-spacing:2px;color:var(--mk-acc2);margin-top:4px">${esc(p.en||'')}</div>
    <div style="width:340px;margin:0 auto">${orn}</div>
-   <div style="font-size:16px;line-height:1.9;color:#5b4a40;max-width:560px;margin:0 auto">${esc(m.desc||p.finish||'')}</div>${cutsHTML(p)}
+   <div style="font-size:16px;line-height:1.9;color:#5b4a40;max-width:560px;margin:0 auto">${esc(m.desc||p.finish||'')}</div>${cutsHTML(p)}${m.serve?`<div style="margin-top:8px;font-size:14px;color:var(--mk-acc2)">✦ ${esc(m.serve)} ✦</div>`:''}
    ${(m.opts||[]).length?`<div style="display:flex;justify-content:center"><div style="text-align:center">${optsHTML(m,40).replace('display:flex;flex-wrap:wrap;gap:10px','display:flex;flex-wrap:wrap;gap:10px;justify-content:center')}</div></div>`:''}</div>
   <div style="margin:auto auto 0;min-width:300px;text-align:center;border:1.5px solid var(--mk-acc);border-radius:16px;padding:12px 26px;background:rgba(255,255,255,.7);transform:scale(1.25);transform-origin:bottom center">${priceHTML(p,true)}</div></div>`};
  [...new Set(items.map(p=>p.cat))].forEach(cat=>{items.filter(p=>p.cat===cat).forEach(p=>{
