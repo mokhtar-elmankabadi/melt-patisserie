@@ -269,7 +269,7 @@ V.closing=()=>{if(!can('profit'))return head('الإقفال والتقارير'
  return head('الإقفال والتقارير','قائمة الدخل، وتوزيع الأرباح، وقفل الشهر')+tb.html+monthTabs(keys,k,'closeMonth')+
  `<div class="card"><div class="between"><h2>قائمة الدخل — ${mName(k)}</h2><span class="pill ${m.closed?'ok':'warn'}">${m.closed?'مقفول · '+esc(c.by||''):'مفتوح'}</span></div><div class="tbl-wrap" style="margin-top:8px"><table>
   ${(()=>{const P=v=>`<span class="small muted">${pct(v/(m.sales||1))}</span>`;const R=(l,v,cls,tip_)=>`<tr${cls?` class="${cls}"`:''}><td>${l}${tip_?' '+ti(tip_):''}</td><td class="n${cls==='tot'?'':''}">${fmt(v)}</td><td class="n">${P(v)}</td></tr>`;
-   const mg=S.partners.filter(p=>p.kind==='temp'&&p.method==='fixedShare'&&!p.exited&&!p.end);const mgAmt=mg.reduce((s,p)=>s+Math.max(0,m.net)*p.rate/100,0);
+   const mg=S.partners.filter(p=>p.kind==='temp'&&p.method==='fixedShare'&&!p.exited&&!p.end&&(!p.start||p.start<=monthEnd(k)));const mgAmt=mg.reduce((s,p)=>s+Math.max(0,m.net)*p.rate/100,0);
    return `<tr><th>البند</th><th class="n">المبلغ</th><th class="n">% من المبيعات</th></tr>
    <tr><td>المبيعات (بعد الخصومات${m.retDed?' ومرتجعات '+fmt(m.retDed):''})</td><td class="n b">${fmt(m.sales)}</td><td class="n">100%</td></tr>
    <tr><td class="muted">مخزون أول المدة</td><td class="n">${fmt(m.openInv)}</td><td></td></tr><tr><td class="muted">+ مشتريات الشهر</td><td class="n">${fmt(m.purch)}</td><td class="n">${P(m.purch)}</td></tr><tr><td class="muted">− مخزون آخر المدة ${m.counted?'(بالجرد)':'(من السيستم، الجرد لسه)'}</td><td class="n">${fmt(m.closeInv)}</td><td></td></tr>
