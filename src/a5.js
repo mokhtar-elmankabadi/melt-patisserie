@@ -279,8 +279,8 @@ A.ctSave=async()=>{ctRead();const i=CT.info;i.people=i.people.filter(p=>p.name.t
 
 // ---------- MENU: customer prices + send log ----------
 const _menuPagesBase=menuPages;
-menuPages=function(b,layout){const cu=TAB.menuGen&&TAB.menuGen.cu;if(!cu)return _menuPagesBase(b,layout);const c=cust(cu);const keep=S.products.map(p=>p.price);S.products.forEach(p=>{if(c.special&&+c.special[p.id])p.price=+c.special[p.id]});
- try{const pages=_menuPagesBase(b,layout);pages[0]=pages[0].replace('قائمة الأسعار</div>',`قائمة الأسعار</div><div style="margin-top:14px;padding:10px 24px;border:1px solid var(--mk-acc);border-radius:40px;font-size:16px;color:#5b3a1e">مقدَّمة خصيصًا لـ <b>${esc(c.name)}</b>${c.disc?' · خصم '+c.disc+'% على الفاتورة':''}</div>`);return pages}finally{S.products.forEach((p,i)=>p.price=keep[i])}};
+menuPages=function(b,layout,to){const cu=TAB.menuGen&&TAB.menuGen.cu;if(!cu)return _menuPagesBase(b,layout,to);const c=cust(cu);const keep=S.products.map(p=>p.price);S.products.forEach(p=>{if(c.special&&+c.special[p.id])p.price=+c.special[p.id]});
+ try{const pages=_menuPagesBase(b,layout,to||custInvName(c));if(c.disc)pages[0]=pages[0].replace('قائمة الأسعار</div>',`قائمة الأسعار</div><div style="margin-top:14px;padding:8px 22px;border:1px solid var(--mk-acc);border-radius:40px;font-size:15px;color:#5b3a1e">خصم ${c.disc}% على الفاتورة</div>`);return pages}finally{S.products.forEach((p,i)=>p.price=keep[i])}};
 const _menuView=V.menu;
 V.menu=()=>{const html=_menuView();const b=TAB.menuBrand||'melt';const M=TAB.menuGen=TAB.menuGen||{layout:'catalog'};const c=M.cu?cust(M.cu):null;const other=c?S.menuLog.filter(l=>l.cu===c.id&&l.brand!==b):[];
  const extra=`<div class="field full" style="margin-top:10px"><label for="mn-cu">الأسعار</label><select id="mn-cu" data-chg="menuCu"><option value="">قائمة الأسعار الأساسية</option>${S.customers.map(x=>`<option value="${x.id}" ${M.cu===x.id?'selected':''}>أسعار ${esc(x.name)}${x.brand!==b?' (براند تاني)':''}</option>`).join('')}</select></div>
