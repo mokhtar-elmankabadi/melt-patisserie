@@ -7,6 +7,12 @@ function recInfo(id){if(_memo[id])return _memo[id];const r=rec(id);if(!r)return 
  const batch=r.inputs.reduce((s,x)=>s+x.q*unitCost(x.k,x.id),0);let byVal=0,byUnit=0;if(r.by&&r.by.q){const w=recWeight(r);byUnit=w?batch/w:0;byVal=byUnit*r.by.q}
  return _memo[id]={unit:r.yield?(batch-byVal)/r.yield:0,batch,byVal,byUnit}}
 const ohMonthly=()=>+S.settings.ohMonthly||0, ohUnits=()=>+S.settings.ohUnits||1500, ohPerUnit=()=>ohMonthly()/Math.max(1,ohUnits());
+let _ohBusy=false;
+function ohAuto(){if(_memo.__oh)return _memo.__oh;if(_ohBusy)return {pct:0,k:null};_ohBusy=true;try{const cur=today().slice(0,7);let ref=null;
+ for(let i=1;i<=6&&!ref;i++){const k=_mAdd(cur,-i);const m=monthPL(k);if(m.sales>0)ref={k,m}}if(!ref){const m=monthPL(cur);if(m.sales>0)ref={k:cur,m}}
+ if(!ref)return _memo.__oh={pct:0,k:null};const m=ref.m,sl=m.sales;const ch=m.charity||0;
+ return _memo.__oh={k:ref.k,pct:(m.exp+ch)/sl,labor:m.payroll/sl,other:(m.exp-m.payroll)/sl,charity:ch/sl,food:m.cogs/sl,byCat:m.byCat,exp:m.exp,sales:sl,payroll:m.payroll}}finally{_ohBusy=false}}
+const pOH=p=>p.price*ohAuto().pct, pFull=p=>pcost(p).mat+pOH(p);
 function pcost(p){const k='p:'+p.id;if(_memo[k])return _memo[k];return _memo[k]=pcost0(p)}
 function pcost0(p){const ing=p.comps.reduce((s,x)=>s+x.q*unitCost(x.k,x.id),0);const pack=p.pack.reduce((s,x)=>s+(x.perCarton?x.q*unitCost('m',x.id)/(p.ppc||1):x.q*unitCost('m',x.id)),0);const m=ing+pack,oh=ohPerUnit()*(p.w||1);return {ing,pack,mat:m,oh,full:m+oh,missing:!p.comps.length}}
 function withLastPrices(fn){const keep=S.materials.map(m=>m.avg);S.materials.forEach(m=>{if(m.last&&m.last.p)m.avg=m.last.p/m.size});recalc();let r;try{r=fn()}finally{S.materials.forEach((m,i)=>m.avg=keep[i]);recalc()}return r}
@@ -127,7 +133,7 @@ A.prodDetail=el=>{const p=prod(el.dataset.v);const c=pcost(p);
  ${can('cost')?`<div class="tbl-wrap"><table><tr><th>المكون</th><th class="n">الكمية</th><th class="n">التكلفة</th></tr>
  ${p.comps.map(x=>`<tr><td>${esc(itemName(x.k,x.id))}</td><td class="n">${fmt(x.q)} ${itemUnit(x.k,x.id)}</td><td class="n">${fmt(x.q*unitCost(x.k,x.id),2)}</td></tr>`).join('')}<tr class="tot"><td colspan="2">المكونات</td><td class="n">${fmt(c.ing,2)}</td></tr>
  ${p.pack.map(x=>`<tr><td>${esc(itemName('m',x.id))} ${x.perCarton?'<span class="tag-mini">÷ '+p.ppc+' قطع</span>':''}</td><td class="n">${fmt(x.q)} ${itemUnit('m',x.id)}</td><td class="n">${fmt((x.perCarton?x.q/p.ppc:x.q)*unitCost('m',x.id),2)}</td></tr>`).join('')}<tr class="tot"><td colspan="2">التغليف</td><td class="n">${fmt(c.pack,2)}</td></tr>
- <tr class="tot"><td colspan="2">تكلفة الخامات والتغليف</td><td class="n">${fmt(c.mat,2)}</td></tr><tr><td colspan="2">نصيبه من المصاريف العامة (${fmt(ohPerUnit(),2)} × وزن ${p.w})</td><td class="n">${fmt(c.oh,2)}</td></tr><tr class="tot"><td colspan="2">التكلفة الكاملة</td><td class="n">${fmt(c.full,2)}</td></tr></table></div>
+ <tr class="tot"><td colspan="2">تكلفة الخامات والتغليف</td><td class="n">${fmt(c.mat,2)}</td></tr><tr><td colspan="2">نصيبه من العمالة والإيجار والكهربا وباقي المصاريف (${pct(ohAuto().pct)} من سعره، من أرقام ${ohAuto().k?mName(ohAuto().k):'—'})</td><td class="n">${fmt(pOH(p),2)}</td></tr><tr class="tot"><td colspan="2">التكلفة الكاملة</td><td class="n">${fmt(pFull(p),2)}</td></tr></table></div>
  ${p.cat==='cake'&&p.slices?`<p class="small">الشريحة (÷${p.slices}): ${fmt(c.mat/p.slices,2)} خامات · سعر الشريحة ${fmt(p.price/p.slices,2)}</p>`:''}`:hidden('التكلفة مخفية')}`)};
 let EP=null;
 A.editProd=el=>{const b=TAB.menuBrand&&VIEW==='menu'?TAB.menuBrand:(TAB.prodBrand||'melt');EP=el.dataset.v?JSON.parse(JSON.stringify(prod(el.dataset.v))):{id:'',name:'',en:'',brand:b,cat:'mini',price:0,ppc:9,w:1,slices:10,finish:'',comps:[],pack:[],menu:{}};prodSheet()};

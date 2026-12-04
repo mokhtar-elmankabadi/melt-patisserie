@@ -270,17 +270,19 @@ V.closing=()=>{if(!can('profit'))return head('الإقفال والتقارير'
  `<div class="card"><div class="between"><h2>قائمة الدخل — ${mName(k)}</h2><span class="pill ${m.closed?'ok':'warn'}">${m.closed?'مقفول · '+esc(c.by||''):'مفتوح'}</span></div><div class="tbl-wrap" style="margin-top:8px"><table>
   ${(()=>{const P=v=>`<span class="small muted">${pct(v/(m.sales||1))}</span>`;const R=(l,v,cls,tip_)=>`<tr${cls?` class="${cls}"`:''}><td>${l}${tip_?' '+ti(tip_):''}</td><td class="n${cls==='tot'?'':''}">${fmt(v)}</td><td class="n">${P(v)}</td></tr>`;
    const mg=S.partners.filter(p=>p.kind==='temp'&&p.method==='fixedShare'&&!p.exited&&!p.end&&(!p.start||p.start<=monthEnd(k)));const mgAmt=mg.reduce((s,p)=>s+Math.max(0,m.net)*p.rate/100,0);
+   const opx=m.payroll+Object.values(m.byCat||{}).reduce((a,b)=>a+b,0)+(m.dep||0)+(m.charity||0);const tc=m.cogs+opx;
    return `<tr><th>البند</th><th class="n">المبلغ</th><th class="n">% من المبيعات</th></tr>
-   <tr><td>المبيعات (بعد الخصومات${m.retDed?' ومرتجعات '+fmt(m.retDed):''})</td><td class="n b">${fmt(m.sales)}</td><td class="n">100%</td></tr>
-   <tr><td class="muted">مخزون أول المدة</td><td class="n">${fmt(m.openInv)}</td><td></td></tr><tr><td class="muted">+ مشتريات الشهر</td><td class="n">${fmt(m.purch)}</td><td class="n">${P(m.purch)}</td></tr><tr><td class="muted">− مخزون آخر المدة ${m.counted?'(بالجرد)':'(من السيستم، الجرد لسه)'}</td><td class="n">${fmt(m.closeInv)}</td><td></td></tr>
-   ${R(m.counted?'تكلفة الخامات الفعلية (الكوست)':'تكلفة الخامات من الوصفات (لحد الجرد)',m.cogs,'tot')}
-   ${m.counted?`<tr><td class="muted">المفروض حسب الوصفات</td><td class="n">${fmt(m.std+(m.retCost||0))} <span class="small ${m.cogs>m.std+(m.retCost||0)?'down':'up'}">فرق ${fmt(m.cogs-m.std-(m.retCost||0))}</span></td><td class="n">${P(m.std+(m.retCost||0))}</td></tr>`:''}
-   ${R('مجمل الربح',m.sales-m.cogs,'tot')}
-   ${R('العمالة (المرتبات واليوميات)',m.payroll)}${Object.entries(m.byCat||{}).map(([cat,v])=>R(`<span class="muted">${esc(cat)}</span>`,v)).join('')}${m.dep?R('إهلاك الأصول',m.dep):''}
-   ${m.charity?R('لله / جمعية خيرية ('+fmt(S.settings.charityPct||0,1)+'% من المبيعات)',m.charity):''}
+   <tr class="tot"><td>المبيعات (بعد الخصومات${m.retDed?' ومرتجعات '+fmt(m.retDed):''})</td><td class="n b">${fmt(m.sales)}</td><td class="n">100%</td></tr>
+   <tr><td colspan="3" class="small b" style="background:var(--surface2);color:var(--accent)">التكاليف</td></tr>
+   ${R(m.counted?'الخامات والتغليف (فود كوست)':'الخامات من الوصفات (لحد الجرد)',m.cogs)}
+   <tr><td colspan="3" class="small muted" style="padding-top:0">مخزون أول المدة ${fmt(m.openInv)} + مشتريات ${fmt(m.purch)} − ${m.counted?'جرد آخر المدة':'مخزون السيستم'} ${fmt(m.closeInv)}${m.counted?` · المفروض من الوصفات ${fmt(m.std+(m.retCost||0))} (فرق ${fmt(m.cogs-m.std-(m.retCost||0))})`:''}</td></tr>
+   ${R('العمالة (المرتبات واليوميات)',m.payroll)}${Object.entries(m.byCat||{}).sort((a,b)=>b[1]-a[1]).map(([cat,v])=>R(esc(cat),v)).join('')}${m.dep?R('إهلاك الأصول',m.dep):''}
+   ${m.charity?R('لله / جمعية خيرية ('+fmt(S.settings.charityPct||0,1)+'%)',m.charity):''}
+   <tr class="tot"><td>إجمالي التكاليف (التكلفة الكاملة)</td><td class="n">${fmt(tc)}</td><td class="n">${P(tc)}</td></tr>
    <tr class="tot"><td>صافي الربح${mgAmt?' قبل حصة الإدارة':''}</td><td class="n ${m.net>=0?'up':'down'}">${fmt(m.net)}</td><td class="n">${P(m.net)}</td></tr>
    ${mg.map(p=>R(esc(p.name)+' ('+fmt(p.rate,1)+'% من الصافي)',Math.max(0,m.net)*p.rate/100)).join('')}
-   ${mgAmt?`<tr class="tot"><td>الصافي ليك</td><td class="n ${m.net-mgAmt>=0?'up':'down'}">${fmt(m.net-mgAmt)}</td><td class="n">${P(m.net-mgAmt)}</td></tr>`:''}`})()}</table></div></div>
+   ${mgAmt?`<tr class="tot"><td>الصافي ليك</td><td class="n ${m.net-mgAmt>=0?'up':'down'}">${fmt(m.net-mgAmt)}</td><td class="n">${P(m.net-mgAmt)}</td></tr>`:''}
+   <tr><td colspan="3" class="small muted">العمالة = ${pct(m.payroll/(opx||1))} من المصروفات (من غير الخامات) · الخامات ${P(m.cogs)} + باقي التكاليف ${P(opx)} = ${P(tc)}</td></tr>`})()}</table></div></div>
  ${m.counted&&m.std&&m.cogs>(m.std+(m.retCost||0))*1.03?`<div class="alert bad" style="margin-top:8px"><span class="dot"></span><div>التكلفة الفعلية أعلى من الوصفات بـ ${pct(m.cogs/(m.std+(m.retCost||0))-1)}. راجع الهدر أو الكميات في الوصفات أو فروق الجرد.</div></div>`:''}
  ${m.closed?'':`<div class="card" style="margin-top:12px"><h2>قبل الإقفال</h2><div class="list" style="margin-top:6px">${ck.map(x=>`<div class="li click" data-a="go" data-v="${x.go}"${x.tab?` data-tab="${x.tab}"`:''}><div class="main"><div class="t">${x.ok?'✅':x.hard?'⛔':'⚠️'} ${x.t}</div><div class="s">${esc(x.d)}</div></div></div>`).join('')}</div>
   <h3 style="margin-top:12px">مصروفات ثابتة ما اتدفعتش (تتسجل مستحق على الشهر) ${ti('اكتب المبلغ لو المصروف يخص الشهر ده ولسه ما اتدفعش. سيبه 0 لو مش عليه حاجة')}</h3>
