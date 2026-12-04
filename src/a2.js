@@ -15,7 +15,11 @@ function supLedger(sid){const rows=[];const s=sup(sid);if(s.opening)rows.push({d
  S.purchases.filter(p=>p.s===sid).forEach(p=>{rows.push({d:p.d,t:'فاتورة شراء #'+p.no,cr:purTotal(p),dr:0,due:daysAddISO(p.d,s.days)});if(p.paid)rows.push({d:p.d,t:'مدفوع مع الفاتورة — '+tName(p.t),cr:0,dr:p.paid})});
  S.supPay.filter(p=>p.s===sid).forEach(p=>rows.push({d:p.d,t:'سداد — '+tName(p.t),cr:0,dr:p.amt}));
  rows.sort((a,b)=>a.d<b.d?-1:1);let bal=0;rows.forEach(r=>{bal+=r.cr-r.dr;r.bal=bal});let paid=rows.reduce((s,r)=>s+r.dr,0);let overdue=0,soon=0;
- rows.filter(r=>r.cr).forEach(r=>{const u=Math.min(paid,r.cr);paid-=u;const open=r.cr-u;if(open>0.5){if(r.due<today())overdue+=open;else if(daysBetween(today(),r.due)<=3)soon+=open}});return {rows,bal,overdue,soon}}
+ rows.filter(r=>r.cr).forEach(r=>{const u=Math.min(paid,r.cr);paid-=u;const open=r.cr-u;if(open>0.5){if(r.due<today())overdue+=open;else if(daysBetween(today(),r.due)<=3)soon+=open}});
+ const inv=rows.filter(r=>r.cr).map(r=>({d:r.d,t:r.t,amt:r.cr,open:r.cr,pays:[]}));const pq=rows.filter(r=>r.dr).map(r=>({d:r.d,t:r.t,left:r.dr}));let ii=0;
+ pq.forEach(p=>{while(p.left>0.005&&ii<inv.length){const x=inv[ii];const u=Math.min(p.left,x.open);if(u>0){x.open-=u;p.left-=u;x.pays.push({d:p.d,t:p.t,amt:u})}if(x.open<=0.005)ii++}});
+ const cm=today().slice(0,7);const prevOpen=inv.filter(x=>x.d.slice(0,7)<cm).reduce((s,x)=>s+x.open,0),curOpen=inv.filter(x=>x.d.slice(0,7)>=cm).reduce((s,x)=>s+x.open,0);
+ return {rows,bal,overdue,soon,inv,prevOpen,curOpen,advance:pq.reduce((s,p)=>s+p.left,0)}}
 function stockValue(){let m=0,r=0,p=0;S.materials.forEach(x=>m+=x.stock*x.avg);S.recipes.forEach(x=>r+=x.stock*recInfo(x.id).unit);S.products.forEach(x=>p+=x.stock*pcost(x).mat);return {m,r,p,all:m+r+p}}
 function itemName(k,id){return (k==='m'?mat(id)?.name:rec(id)?.name)||'(محذوف)'}
 function itemUnit(k,id){return k==='m'?unitLbl(mat(id)?.base):unitLbl(rec(id)?.out)}
