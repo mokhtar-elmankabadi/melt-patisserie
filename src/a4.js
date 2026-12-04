@@ -74,8 +74,10 @@ A.menuShareGo=async()=>{const to=val('ms-to').trim();closeSheet();const b=TAB.me
  const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;width:794px';host.innerHTML=menuPages(b,lay,to).join('');document.body.appendChild(host);let blob;
  try{blob=await nodesToPdf([...host.querySelectorAll('.mpage')],fname,true)}finally{host.remove()}if(!blob)return;
  const file=new File([blob],fname,{type:'application/pdf'});const text=(to?'إلى '+to+'\n':'')+'منيو '+brand(b).name+' — قائمة الأسعار';
- if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:fname,text})}catch(e){if(e&&e.name==='AbortError')return;toast('المشاركة ما نفعتش، اتنزل الملف ابعته من الواتساب');saveFile(fname,blob)}}
- else{saveFile(fname,blob);toast('الموبايل ده مش بيدعم المشاركة المباشرة، اتنزل الـ PDF ابعته من الواتساب')}};
+ if(!(navigator.canShare&&navigator.canShare({files:[file]}))){saveFile(fname,blob);toast('الموبايل ده مش بيدعم المشاركة المباشرة، اتنزل الـ PDF ابعته من الواتساب');return}
+ window._menuShare={file,fname,text,blob};
+ sheet(`<div style="text-align:center"><div style="font-size:40px">📄</div><h2>الملف جاهز</h2><p class="sub">${esc(fname)}</p><button class="btn block" style="margin-top:14px;font-size:17px;padding:14px" data-a="menuShareSend">مشاركة على الواتساب</button><button class="btn ghost block" style="margin-top:8px" data-a="close">إلغاء</button></div>`)};
+A.menuShareSend=async()=>{const x=window._menuShare;if(!x)return;try{await navigator.share({files:[x.file],title:x.fname,text:x.text});closeSheet()}catch(e){if(e&&e.name==='AbortError')return;saveFile(x.fname,x.blob);toast('المشاركة ما نفعتش، اتنزل الملف ابعته من الواتساب')}};
 A.menuPdf=async()=>{const b=TAB.menuBrand||'melt';const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;width:794px';host.innerHTML=menuPages(b,TAB.menuGen.layout).join('');document.body.appendChild(host);
  try{await nodesToPdf([...host.querySelectorAll('.mpage')],(TAB.menuGen.layout==='flyer'?'فلاير':'منيو')+'-'+brand(b).name+'.pdf')}finally{host.remove()}};
 
