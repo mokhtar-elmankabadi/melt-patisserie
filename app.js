@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='3.9.3 · صاج الشوكليت';const APP_BATCH=3;
+const APP_VERSION='3.9.4 · رسومات الصوص';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -557,7 +557,9 @@ const OPT_COLORS={'توت':'#4a3b7a','بلوبيري':'#3e4f8f','راسبيري'
 const optColor=n=>{const k=Object.keys(OPT_COLORS).find(x=>n.includes(x));if(k)return OPT_COLORS[k];let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h},45%,45%)`};
 const cutsOf=p=>{const c=menuOf(p).cuts;if(c===false)return [];return Array.isArray(c)&&c.length?c:[8,10,12]};
 const cutsHTML=p=>p.cat!=='cake'||!cutsOf(p).length?'':`<div style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap"><span style="font-size:12.5px;color:var(--mk-acc2)">التقطيع حسب اختيارك:</span>${cutsOf(p).map(n=>`<span style="display:inline-block;min-width:54px;padding:4px 10px;border:1px solid var(--mk-acc);border-radius:20px;font-size:13px;color:var(--mk-ink);background:#fff">${n} قطع</span>`).join('')}</div>`;
-const optsHTML=(m,sz)=>{const o=(m.opts||[]).filter(Boolean);if(!o.length)return '';sz=sz||34;return `<div style="margin-top:8px"><div style="font-size:11px;color:var(--mk-acc2);margin-bottom:5px">يُورَّد كلاسيك بدون صوص · <span style="color:#8a7560">اقتراحات للتقديم عندك:</span></div><div style="display:flex;flex-wrap:wrap;gap:10px">${o.map(n=>`<div style="text-align:center;width:${sz+18}px"><div style="width:${sz}px;height:${sz}px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),transparent 45%),${optColor(n)};border:2px solid #fff;box-shadow:0 0 0 1px var(--mk-acc),0 3px 6px rgba(0,0,0,.15)"></div><div style="font-size:10.5px;color:#5b4a40;margin-top:3px;white-space:nowrap">${esc(n)}</div></div>`).join('')}</div></div>`};
+const SAUCE_F={'فراولة':'strawberry','توت':'blueberry','بلوبيري':'blueberry','كراميل':'caramel','نوتيلا':'nutella','شوكولاتة':'chocolate','شوكو':'chocolate','لوتس':'lotus','بوينو':'bueno','روشيه':'rocher','فيريرو':'rocher'};
+const sauceImg=n=>{const k=Object.keys(SAUCE_F).find(x=>n.includes(x));return k?'img/sauce/'+SAUCE_F[k]+'.png':null};
+const optsHTML=(m,sz)=>{const o=(m.opts||[]).filter(Boolean);if(!o.length)return '';sz=(sz||34)+12;return `<div style="margin-top:10px"><div style="font-size:11px;color:var(--mk-acc2);margin-bottom:6px">يُورَّد كلاسيك بدون صوص · <span style="color:#8a7560">اقتراحات للتقديم عندك:</span></div><div style="display:flex;flex-wrap:wrap;gap:10px">${o.map(n=>`<div style="text-align:center;width:${sz+16}px">${sauceImg(n)?`<img src="${sauceImg(n)}" alt="" style="width:${sz}px;height:${sz}px;display:block;margin:0 auto;border-radius:50%;box-shadow:0 3px 8px rgba(0,0,0,.18)">`:`<div style="width:${sz}px;height:${sz}px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),transparent 45%),${optColor(n)};border:2px solid #fff;box-shadow:0 0 0 1px var(--mk-acc),0 3px 6px rgba(0,0,0,.15)"></div>`}<div style="font-size:10.5px;color:#5b4a40;margin-top:4px;white-space:nowrap">${esc(n)}</div></div>`).join('')}</div></div>`};
 async function saveMenu(p,patch){const m=Object.assign(menuOf(p),patch);await dbx(sb.from('products').update({menu:m}).eq('id',p.id));p.menu=m}
 function priceHTML(p,big){const m=menuOf(p);const pr=p.price;
  if(m.mode==='request')return `<div style="font-family:'El Messiri',serif;font-size:${big?20:15}px;color:var(--mk-ink)">السعر حسب الطلب</div><div style="font-size:11px;color:#8a7560">تواصل معانا</div>`;
@@ -588,7 +590,7 @@ function menuPages(b,layout,to){const B=brand(b);const items=S.products.filter(p
    <div style="direction:ltr;font-family:Georgia,serif;font-style:italic;font-size:20px;letter-spacing:2px;color:var(--mk-acc2);margin-top:4px">${esc(p.en||'')}</div>
    <div style="width:340px;margin:0 auto">${orn}</div>
    <div style="font-size:16px;line-height:1.9;color:#5b4a40;max-width:560px;margin:0 auto">${esc(m.desc||p.finish||'')}</div>${cutsHTML(p)}
-   ${(m.opts||[]).length?`<div style="display:flex;justify-content:center"><div style="text-align:center">${optsHTML(m,30).replace('display:flex;flex-wrap:wrap;gap:10px','display:flex;flex-wrap:wrap;gap:10px;justify-content:center')}</div></div>`:''}</div>
+   ${(m.opts||[]).length?`<div style="display:flex;justify-content:center"><div style="text-align:center">${optsHTML(m,40).replace('display:flex;flex-wrap:wrap;gap:10px','display:flex;flex-wrap:wrap;gap:10px;justify-content:center')}</div></div>`:''}</div>
   <div style="margin:auto auto 0;min-width:300px;text-align:center;border:1.5px solid var(--mk-acc);border-radius:16px;padding:12px 26px;background:rgba(255,255,255,.7);transform:scale(1.25);transform-origin:bottom center">${priceHTML(p,true)}</div></div>`};
  [...new Set(items.map(p=>p.cat))].forEach(cat=>{items.filter(p=>p.cat===cat).forEach(p=>{
   pages.push(`<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--mk-acc);padding-bottom:6px;height:52px;box-sizing:border-box;margin-bottom:12px"><div style="font-family:'El Messiri',serif;font-size:22px;color:var(--mk-ink)">${catLbl(b,cat)}</div><div style="font-size:11px;letter-spacing:3px;color:var(--mk-acc2)">${esc(B.name.toUpperCase())}</div></div>${one(p)}`)})});
