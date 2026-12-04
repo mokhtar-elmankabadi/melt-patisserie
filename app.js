@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='4.3.5 · تفاصيل عهدة المندوب';const APP_BATCH=3;
+const APP_VERSION='4.3.6 · تحويل فاتورة من المندوب وانصراف حقيقي';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -1020,12 +1020,17 @@ V.home=()=>{if(!canSeeReal('home')&&S.myCourier)return courierView();let html=_h
 A.custodyDetail=el=>{const c=cour(el.dataset.v);if(!c)return;const rows=S.custody.filter(x=>x.courier===c.id).slice().sort((a,b)=>(a.d+(a.at||'')).localeCompare(b.d+(b.at||'')));
  let run=0,lastZero=-1;rows.forEach((x,i)=>{run+=x.amt;x._run=run;if(Math.abs(run)<0.5)lastZero=i});const open=rows.slice(lastZero+1);
  const ordOf=x=>{if(x.ref==='payment'){const p=S.payments.find(p=>p.id===x.refId);if(p)return ordr(p.order)}const m=(x.note||'').match(/[A-Z]+-\d+/);return m?S.orders.find(o=>o.inv===m[0]):null};
- const tbl=list=>`<div class="tbl-wrap"><table><tr><th>التاريخ</th><th>البيان</th><th class="n">المبلغ</th><th class="n">الرصيد معاه</th></tr>${list.map(x=>{const o=ordOf(x);return `<tr${o?` class="click" data-a="openOrder" data-v="${o.id}"`:''}><td>${dShort(x.d)}</td><td>${o?`<b>${esc(o.inv)}</b> — ${esc(cust(o.cu)?.name||'')}`:esc(x.note)}${x.amt<0?' <span class="pill ok">سلّم</span>':''}</td><td class="n ${x.amt<0?'up':''}">${fmt(x.amt)}</td><td class="n b">${fmt(x._run)}</td></tr>`}).join('')}</table></div>`;
+ const tbl=(list,mv)=>`<div class="tbl-wrap"><table><tr><th>التاريخ</th><th>البيان</th><th class="n">المبلغ</th><th class="n">الرصيد معاه</th></tr>${list.map(x=>{const o=ordOf(x);return `<tr${o?` class="click" data-a="openOrder" data-v="${o.id}"`:''}><td>${dShort(x.d)}</td><td>${o?`<b>${esc(o.inv)}</b> — ${esc(cust(o.cu)?.name||'')}`:esc(x.note)}${x.amt<0?' <span class="pill ok">سلّم</span>':''}</td><td class="n ${x.amt<0?'up':''}">${fmt(x.amt)}${mv&&x.amt>0&&x.ref==='payment'&&S.payments.some(p=>p.id===x.refId&&p.courier)?`<div><button class="btn ghost sm" data-a="moveColl" data-v="${x.refId}">اتحوّلت لخزنة؟</button></div>`:''}</td><td class="n b">${fmt(x._run)}</td></tr>`}).join('')}</table></div>`;
  sheet(`<h2>عهدة ${esc(c.name)}</h2><p class="sub">معاه دلوقتي <b>${money(custodyBal(c.id))}</b></p>
- <h3 style="margin-top:10px">لسه ما سلّمهاش (من آخر مرة رصيده كان صفر)</h3>${open.length?tbl(open):'<div class="empty">مفيش</div>'}
- <p class="small muted" style="margin-top:6px">دوس على أي فاتورة تفتحها. لما يسلّم الفلوس اعمل «تسوية».</p>
+ <h3 style="margin-top:10px">لسه ما سلّمهاش (من آخر مرة رصيده كان صفر)</h3>${open.length?tbl(open,true):'<div class="empty">مفيش</div>'}
+ <p class="small muted" style="margin-top:6px">دوس على أي فاتورة تفتحها. لو العميل حوّل الفلوس مباشرة بدل ما يدفع للمندوب، دوس «اتحوّلت لخزنة؟» قدام الفاتورة. ولما المندوب يسلّم الفلوس كلها اعمل «تسوية».</p>
  ${rows.length>open.length?`<details style="margin-top:10px"><summary class="small">كل الحركات (${rows.length})</summary>${tbl(rows.slice().reverse())}</details>`:''}
  <button class="btn block" style="margin-top:12px" data-a="settle" data-v="${c.id}">تسوية (استلمت منه)</button>`)};
+
+A.moveColl=el=>{const p=S.payments.find(x=>x.id===el.dataset.v);if(!p)return;const o=ordr(p.order);sheet(`<h2>الفلوس اتحوّلت مباشرة</h2><p class="sub">${esc(o?o.inv:'')} — ${esc(cust(o?.cu)?.name||'')} · ${money(p.amt)}<br>هتتشال من عهدة المندوب وتدخل الخزنة اللي هتختارها بتاريخ النهارده.</p>
+ <div class="field"><label for="mc-t">الفلوس وصلت فين</label><select id="mc-t">${S.treasuries.map(t=>`<option value="${t.id}">${esc(t.holder)} — ${esc(t.method)}</option>`).join('')}</select></div>
+ <button class="btn block" style="margin-top:12px" data-a="moveCollGo" data-v="${p.id}">تمام</button>`)};
+A.moveCollGo=async el=>{if(_busy)return;_busy=true;try{await rpc('move_collection',{p_payment:el.dataset.v,p_treasury:val('mc-t')});closeSheet();await refresh();toast('اتشالت من عهدة المندوب ودخلت الخزنة')}finally{_busy=false}};
 // ================= BATCH 3: MONEY & PEOPLE =================
 const uid=p=>(p||'x')+Math.random().toString(36).slice(2,9);
 const curMonth=()=>today().slice(0,7);
@@ -1144,7 +1149,7 @@ A.attLeave=async el=>{await rpc('att_manual',{p:{staff_id:el.dataset.v,d:el.data
 A.attManual=el=>{const w0=el.dataset.v?staffOf(el.dataset.v):null;const d=el.dataset.d||TAB.attD||today();const a=w0?attOf(w0,d):null;
  sheet(`<h2>تسجيل حضور يدوي</h2><p class="sub">للي معندوش موبايل أو نسي يسجل. ${canAtt()?'بيتعتمد على طول.':'هيستنى الاعتماد.'}</p><div class="fgrid"><div class="field"><label for="am-w">الموظف</label><select id="am-w">${S.staff.filter(w=>w.active).map(w=>`<option value="${w.id}" ${w0&&w0.id===w.id?'selected':''}>${esc(w.name)} (${w.start}–${w.end})</option>`).join('')}</select></div><div class="field"><label for="am-d">اليوم</label><input id="am-d" type="date" value="${d}"></div>
  <div class="field"><label for="am-st">الحالة</label><select id="am-st"><option value="approved">حضر</option><option value="leave" ${a&&a.status==='leave'?'selected':''}>إجازة مدفوعة</option><option value="absent" ${a&&a.status==='absent'?'selected':''}>غياب</option></select></div><div class="field"></div>
- <div class="field"><label for="am-in">ساعة الحضور</label><input id="am-in" type="time" value="${a&&a.in?cairoTime(a.in):(w0?w0.start:'16:00')}"></div><div class="field"><label for="am-out">ساعة الانصراف</label><input id="am-out" type="time" value="${a&&a.out?cairoTime(a.out):(w0?w0.end:'00:00')}"></div><div class="field full"><label for="am-n">ملاحظة</label><input id="am-n" type="text" value="${esc(a?a.note:'')}"></div></div>
+ <div class="field"><label for="am-in">ساعة الحضور</label><input id="am-in" type="time" value="${a&&a.in?cairoTime(a.in):(w0?w0.start:'16:00')}"></div><div class="field"><label for="am-out">ساعة الانصراف</label><input id="am-out" type="time" value="${a&&a.out?cairoTime(a.out):(d<today()&&w0?w0.end:'')}"><div class="small muted" style="margin-top:3px">سيبها فاضية لو لسه ما مشيش، وهو يسجل انصرافه من موبايله</div></div><div class="field full"><label for="am-n">ملاحظة</label><input id="am-n" type="text" value="${esc(a?a.note:'')}"></div></div>
  <button class="btn block" style="margin-top:12px" data-a="attManualSave">حفظ</button>`)};
 A.attManualSave=async()=>{const st=val('am-st');const d=val('am-d');if(isFri(d)&&st!=='approved'){toast('الجمعة إجازة أصلًا');return}await rpc('att_manual',{p:{staff_id:val('am-w'),d,status:st,in:st==='approved'?val('am-in'):'',out:st==='approved'?val('am-out'):'',note:val('am-n')}});closeSheet();await refresh();toast('اتسجل')};
 A.editStaff=el=>{const w=el.dataset.v?staffOf(el.dataset.v):{id:'',name:'',job:'',phone:'',type:'monthly',salary:0,payMode:'monthly',start:'16:00',end:'00:00',userId:null,courier:null,since:today(),active:true};
@@ -1190,12 +1195,12 @@ A.advSave=async()=>{if(_busy)return;const v=num('ad-v');if(v<=0){toast('اكتب
  _busy=true;try{await rpc('give_advance',{p:{staff_id:val('ad-w'),amount:v,treasury_id:val('ad-t'),mode:inst?'inst':'once',inst_amount:inst?num('ad-i'):0,note:val('ad-n'),d:bdVal('ad-d')}});closeSheet();await refresh();toast('اتصرفت السلفة'+(inst?' على '+Math.ceil(v/num('ad-i'))+' قسط':''))}finally{_busy=false}};
 
 // ---------- MY ATTENDANCE (staff self) ----------
-V.me=()=>{const w=S.myStaff;if(!w)return head('حضوري ومرتبي')+emptyState('حسابك مش مربوط بموظف. المالك يربطه من «الموظفين والمرتبات».','');const d=today();const a=S.att.find(x=>x.w===w.id&&x.d===d)||S.att.find(x=>x.w===w.id&&x.in&&!x.out&&(Date.now()-new Date(x.in))<18*3600e3);
+V.me=()=>{const w=S.myStaff;if(!w)return head('حضوري ومرتبي')+emptyState('حسابك مش مربوط بموظف. المالك يربطه من «الموظفين والمرتبات».','');const d=today();const a=S.att.find(x=>x.w===w.id&&x.d===d)||S.att.find(x=>x.w===w.id&&x.in&&(!x.out||(x.src==='manual'&&(Date.now()-new Date(x.out))<6*3600e3))&&(Date.now()-new Date(x.in))<18*3600e3);
  const k=curMonth();const r=calcRange(w,k+'-01',monthEnd(k));const ar=advRem(w);
  return head('حضوري ومرتبي','سجّل حضورك وانصرافك وإنت جوه المصنع')+`<div class="card" style="text-align:center;padding:24px"><div class="small muted">ورديتك ${w.start} – ${w.end}</div>
  <div style="font-size:42px;font-family:var(--f-mono);margin:10px 0" id="me-clock">${cairoTime(new Date())}</div>
  ${a&&a.in?`<div class="small">حضرت ${cairoTime(a.in)}${a.out?' · مشيت '+cairoTime(a.out):''} <span class="pill ${a.status==='approved'?'ok':'warn'}">${a.status==='approved'?'معتمد':'مستني اعتماد'}</span></div>`:''}
- <div class="row" style="justify-content:center;margin-top:14px">${!a||!a.in?'<button class="btn" style="font-size:18px;padding:14px 34px" data-a="checkIn" data-v="in">📍 حضرت</button>':!a.out?'<button class="btn acc" style="font-size:18px;padding:14px 34px" data-a="checkIn" data-v="out">📍 مشيت</button>':'<span class="pill ok">خلصت النهارده</span>'}</div>
+ <div class="row" style="justify-content:center;margin-top:14px">${!a||!a.in?'<button class="btn" style="font-size:18px;padding:14px 34px" data-a="checkIn" data-v="in">📍 حضرت</button>':(!a.out||(a.src==='manual'&&(Date.now()-new Date(a.out))<6*3600e3))?'<button class="btn acc" style="font-size:18px;padding:14px 34px" data-a="checkIn" data-v="out">📍 مشيت</button>':'<span class="pill ok">خلصت النهارده</span>'}${a&&a.out?`<div class="small muted" style="margin-top:8px">الإضافي بيتحسب بعد اعتماد الإدارة</div>`:''}</div>
  <p class="small muted" style="margin-top:10px">لازم تسمح للموبايل بتحديد الموقع، وتكون جوه المصنع.</p></div>
  <div class="grid3" style="margin-top:12px">${kpi('أيام حضور الشهر',`${r.present}`,r.pending?r.pending+' مستني اعتماد':'')}${kpi('تأخير',minToH(r.late))}${kpi('أوفر تايم',minToH(r.ot))}</div>
  ${ar?`<div class="kpi" style="margin-top:12px"><div class="l">سلف عليك</div><div class="v down">${money(ar)}</div></div>`:''}
