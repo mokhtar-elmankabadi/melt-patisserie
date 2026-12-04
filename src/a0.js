@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='4.3.4 · توضيح الفود كوست';const APP_BATCH=3;
+const APP_VERSION='4.3.5 · تفاصيل عهدة المندوب';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -71,7 +71,7 @@ async function loadAll(){
   sub:N(o.sub),custDisc:N(o.cust_disc),discAmt:N(o.disc_amt),odisc:N(o.odisc),extrasTotal:N(o.extras_total),feeCharged:N(o.fee_charged),total:N(o.total),cost:N(o.cost),stockOut:o.stock_out,
   lines:olines.filter(l=>l.order_id===o.id).map(l=>({pid:l.product_id,q:N(l.qty),price:N(l.price),cost:N(l.cost)}))}));
  S.payments=pays.map(p=>({id:p.id,d:p.d,cu:p.cu,order:p.order_id,amt:N(p.amount),t:p.treasury_id,courier:p.courier_id,by:(S.users.find(u=>u.id===p.user_id)||{}).name||''}));
- S.custody=cust.map(c=>({d:c.d,courier:c.courier_id,amt:N(c.amount),note:c.note||''}));
+ S.custody=cust.map(c=>({id:c.id,d:c.d,courier:c.courier_id,amt:N(c.amount),note:c.note||'',ref:c.ref_type,refId:c.ref_id,at:c.created_at}));
  S.fees=fees.map(f=>({courier:f.courier_id,order:f.order_id,amt:N(f.amount),settled:f.settled,d:f.d}));
  S.expenses=exps.map(e=>({id:e.id,d:e.d,cat:e.cat,amt:N(e.amount),t:e.treasury_id,courier:e.courier_id,note:e.note||'',acc:e.accrual_id,asset:e.asset_id,by:(S.users.find(u=>u.id===e.user_id)||{}).name||''}));
  S.returns=rets.map(r=>({id:r.id,d:r.d,cu:r.cu,order:r.order_id,pid:r.product_id,q:N(r.qty),kind:r.kind,reason:r.reason,value:N(r.value),cost:N(r.cost)}));
