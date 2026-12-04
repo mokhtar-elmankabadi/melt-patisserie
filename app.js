@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='3.9.6 · مشاركة المنيو مباشرة';const APP_BATCH=3;
+const APP_VERSION='3.9.7 · رأس الفلاير';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -578,7 +578,7 @@ function menuPages(b,layout,to){const B=brand(b);const items=S.products.filter(p
   const TXT=86,PAD=16,GAP=12;const cardH=Math.floor((avail-(rows-1)*GAP)/rows);const ph=Math.max(70,Math.min(cols===2?220:170,cardH-TXT-PAD));
   const one='white-space:nowrap;overflow:hidden;text-overflow:ellipsis';const out=[];
   for(let pg=0;pg<pagesN;pg++){const chunk=items.slice(pg*per,(pg+1)*per);
-   out.push(pageShell(`<div style="text-align:center;height:170px;box-sizing:border-box">${logoH(80)}${B.tagline?`<div style="font-family:Georgia,serif;font-style:italic;color:var(--mk-acc2);margin-top:4px;${one}">${esc(B.tagline)}</div>`:''}<div style="font-family:'El Messiri',serif;font-size:28px;color:var(--mk-ink);margin-top:4px">قائمة الأسعار · ${dateL}${to?`<div style="font-size:15px;color:var(--mk-acc2);margin-top:2px">مُقدَّمة إلى: <b>${esc(to)}</b></div>`:''}${pagesN>1?` <span style="font-size:15px;color:#8a7560">(${pg+1}/${pagesN})</span>`:''}</div></div>
+   out.push(pageShell(`<div style="position:relative;text-align:center;height:170px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px">${pagesN>1?`<div style="position:absolute;top:0;left:0;font-size:13px;color:#8a7560;border:1px solid var(--mk-line);border-radius:12px;padding:2px 10px">${pg+1} / ${pagesN}</div>`:''}${logoH(to?58:76)}${B.tagline&&!to?`<div style="font-family:Georgia,serif;font-style:italic;color:var(--mk-acc2);${one}">${esc(B.tagline)}</div>`:''}<div style="font-family:'El Messiri',serif;font-size:${to?25:28}px;line-height:1.25;color:var(--mk-ink)">قائمة الأسعار · ${dateL}</div>${to?`<div style="font-size:15px;line-height:1.3;color:var(--mk-acc2);max-width:600px;${one}">مُقدَّمة إلى: <b>${esc(to)}</b></div>`:''}</div>
   <div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:${GAP}px;height:${avail}px;align-content:start">${chunk.map(p=>`<div style="background:#fff;border:1px solid var(--mk-line);border-radius:12px;padding:8px;text-align:center;height:${ph+TXT+PAD}px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column">${photoHTML(p,ph)}<div style="font-family:'El Messiri',serif;font-size:${cols>=4?18:21}px;font-weight:600;color:var(--mk-ink);margin-top:6px;line-height:1.3;${one}">${esc(p.name)}</div><div style="direction:ltr;font-family:Georgia,serif;font-style:italic;font-size:12px;color:var(--mk-acc2);line-height:1.3;min-height:15px;${one}">${esc(p.en||'')}</div><div style="margin-top:auto">${priceHTML(p,false)}</div></div>`).join('')}</div>
   <div style="position:absolute;bottom:52px;left:56px;right:56px;height:140px;box-sizing:border-box;border-top:1px solid var(--mk-line);padding-top:8px;text-align:center;overflow:hidden">${info}</div>`,B))}
   return out}
