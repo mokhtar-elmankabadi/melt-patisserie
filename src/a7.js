@@ -257,11 +257,12 @@ function cashCheck(k){const cur=curMonth();const end=!k||k>=cur?'9999':monthEnd(
  const acc=S.accruals.filter(a=>!k||a.m<=k).reduce((s,a)=>s+Math.max(0,a.amt-(a.paid||0)),0);
  const held=S.partners.filter(p=>!p.exited&&p.kind!=='main').reduce((s,p)=>s+Math.max(0,p.acct.filter(e=>!after(e.d)).reduce((a,e)=>a+e.amt,0)),0);
  const recv=S.orders.filter(o=>billable(o)&&!after(saleDate(o))).reduce((s,o)=>s+Math.max(0,o.total-S.payments.filter(p=>p.order===o.id&&!after(p.d)).reduce((a,p)=>a+p.amt,0)),0);
- return {cash,cust,sup:sup_,acc,held,recv,free:cash+cust-sup_-acc-held,end,tbal}}
+ let char=0;if(k){const m=monthPL(k);const paidCh=S.expenses.filter(e=>inMonth(e.d,k)&&/لله|خير|صدق|زكا/.test(e.cat)).reduce((s,e)=>s+e.amt,0);char=Math.max(0,(m.charity||0)-paidCh)}
+ return {cash,cust,sup:sup_,acc,held,recv,char,free:cash+cust-sup_-acc-held-char,end,tbal}}
 const _closingCash=V.closing;V.closing=()=>{let html=_closingCash();if(!can('profit')||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||firstOpenMonth();const m=monthPL(k);const C=cashCheck(k);
  const card=`<div class="card" style="margin-top:12px"><h2>قبل ما توزع: الفلوس المتاحة فعلًا ${C.end!=='9999'?'يوم '+dShort(C.end):''} ${ti('الربح بيتحسب على الفواتير حتى لو لسه ما اتدفعتش. هنا بنشوف الكاش اللي في إيدك بعد ما تسدد كل اللي عليك')}</h2><div class="tbl-wrap" style="margin-top:8px"><table>
   <tr><td>الفلوس في الخزن</td><td class="n">${fmt(C.cash)}</td></tr>${C.cust?`<tr><td>عهدة مع المناديب</td><td class="n">${fmt(C.cust)}</td></tr>`:''}
-  <tr><td>− علينا للموردين</td><td class="n down">${fmt(C.sup)}</td></tr>${C.acc?`<tr><td>− مصروفات مستحقة لسه ما اتدفعتش</td><td class="n down">${fmt(C.acc)}</td></tr>`:''}${C.held?`<tr><td>− محتجز للشركاء (حصص لسه ما اتصرفتش)</td><td class="n down">${fmt(C.held)}</td></tr>`:''}
+  <tr><td>− علينا للموردين</td><td class="n down">${fmt(C.sup)}</td></tr>${C.acc?`<tr><td>− مصروفات مستحقة لسه ما اتدفعتش</td><td class="n down">${fmt(C.acc)}</td></tr>`:''}${C.held?`<tr><td>− محتجز للشركاء (حصص لسه ما اتصرفتش)</td><td class="n down">${fmt(C.held)}</td></tr>`:''}${C.char?`<tr><td>− لله / جمعية خيرية (لسه ما اتصرفتش)</td><td class="n down">${fmt(C.char)}</td></tr>`:''}
   <tr class="tot"><td>المتاح تسحبه من غير ما تقع في مديونية</td><td class="n ${C.free>=0?'up':'down'}">${fmt(C.free)}</td></tr>
   ${C.recv?`<tr><td class="muted">ليك عند العملاء (لسه ما اتحصلش، مش محسوب فوق)</td><td class="n muted">${fmt(C.recv)}</td></tr>`:''}</table></div>
   ${m.net>C.free?`<div class="alert warn" style="margin-top:8px"><span class="dot"></span><div>صافي ربح ${mName(k)} ${money(m.net)} أكبر من المتاح ${money(Math.max(0,C.free))}. يعني جزء من الربح لسه بضاعة أو فلوس عند العملاء أو مستني تسدد بيه الموردين. اسحب في حدود المتاح بس.</div></div>`:''}</div>`;
@@ -327,7 +328,7 @@ A.repXlsx=async()=>{const X=await loadXLSX();const P=period('rep');const R=repDa
 const MAIN_T='t7';
 const _closingSweep=V.closing;V.closing=()=>{let html=_closingSweep();if(!me().owner||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||firstOpenMonth();const main=tre(MAIN_T);if(!main)return html;
  const ts=S.treasuries.filter(t=>t.id!==MAIN_T&&Math.abs(t.bal)>0.5);const C=cashCheck(k);const mb=C.tbal(main);
- const dues=C.sup+C.acc+C.held;
+ const dues=C.sup+C.acc+C.held+C.char;
  const card=`<div class="card" style="margin-top:12px"><h2>تصفية الخزن ${ti('بعد الإقفال بتنقل الفلوس من كل خزنة للخزنة الرئيسية عندك. اللي هتسيبه في أي خزنة بيترحل للشهر الجاي في نفس الخزنة')}</h2>
   ${ts.length?`<div class="tbl-wrap" style="margin-top:8px"><table><tr><th>الخزنة</th><th class="n">الرصيد</th><th class="n">هتستلم منها</th><th class="n">هيترحل فيها</th></tr>
   ${ts.map(t=>`<tr><td>${esc(t.holder)} — ${esc(t.method)}</td><td class="n ${t.bal<0?'down':''}">${fmt(t.bal)}</td><td class="n">${t.bal>0?`<input class="inp-sm" type="number" id="sw-${t.id}" value="${Math.round(t.bal)}" data-chg="swUpd" data-v="${t.id}" max="${t.bal}">`:'<span class="small down">بالسالب</span>'}</td><td class="n" id="swl-${t.id}">${t.bal>0?'0':fmt(t.bal)}</td></tr>`).join('')}</table></div>
@@ -335,7 +336,7 @@ const _closingSweep=V.closing;V.closing=()=>{let html=_closingSweep();if(!me().o
   <button class="btn block" style="margin-top:10px" data-a="sweepGo" data-k="${k}">انقل للخزنة الرئيسية</button>`:`<p class="small muted" style="margin-top:6px">كل الخزن فاضية، مفيش حاجة تتنقل.</p>`}</div>
   <div class="card" style="margin-top:12px"><h2>الخزنة الرئيسية (عندك) ${ti('الفلوس اللي اتجمعت عندك من الخزن. بتسدد منها الموردين واللي عليك، والباقي هو أرباحك')}</h2><div class="tbl-wrap" style="margin-top:8px"><table>
   <tr><td>رصيد الخزنة الرئيسية${C.end!=='9999'?' يوم '+dShort(C.end):''}</td><td class="n b">${fmt(mb)}</td></tr>
-  <tr><td>− علينا للموردين</td><td class="n down">${fmt(C.sup)}</td></tr>${C.acc?`<tr><td>− مصروفات مستحقة</td><td class="n down">${fmt(C.acc)}</td></tr>`:''}${C.held?`<tr><td>− محتجز للشركاء (حمزة وغيره)</td><td class="n down">${fmt(C.held)}</td></tr>`:''}
+  <tr><td>− علينا للموردين</td><td class="n down">${fmt(C.sup)}</td></tr>${C.acc?`<tr><td>− مصروفات مستحقة</td><td class="n down">${fmt(C.acc)}</td></tr>`:''}${C.held?`<tr><td>− محتجز للشركاء (حمزة وغيره)</td><td class="n down">${fmt(C.held)}</td></tr>`:''}${C.char?`<tr><td>− لله / جمعية خيرية (لسه ما اتصرفتش)</td><td class="n down">${fmt(C.char)}</td></tr>`:''}
   <tr class="tot"><td>المفروض يفضلك (أرباحك بعد ما تسدد كل اللي عليك)</td><td class="n ${mb-dues>=0?'up':'down'}">${fmt(mb-dues)}</td></tr></table></div>
   ${mb-dues<0?`<p class="small down" style="margin-top:6px">الخزنة الرئيسية لوحدها مش مكفية اللي عليك. الباقي لسه في الخزن التانية أو عند العملاء.</p>`:''}</div>`;
  const at=html.lastIndexOf('<div class="card" style="margin-top:12px"><h2>توزيع الأرباح');return at>0?html.slice(0,at)+card+html.slice(at):html+card};
@@ -343,3 +344,20 @@ A.swUpd=el=>{const t=tre(el.dataset.v);let v=+el.value||0;if(v>t.bal){v=Math.rou
 A.sweepGo=async el=>{if(_busy)return;const k=el.dataset.k;const ts=S.treasuries.filter(t=>t.id!==MAIN_T&&t.bal>0.5).map(t=>({t,v:Math.min(t.bal,num('sw-'+t.id))})).filter(x=>x.v>0);if(!ts.length){toast('مفيش مبالغ');return}
  const tot=ts.reduce((s,x)=>s+x.v,0);if(!confirm(`هيتنقل ${fmt(tot)} ج للخزنة الرئيسية من ${ts.length} خزنة. تمام؟`))return;_busy=true;
  try{for(const x of ts)await rpc('transfer_cash',{p_from:x.t.id,p_to:MAIN_T,p_amount:+x.v.toFixed(2),p_note:'تصفية '+mName(k)+' '+tName(x.t.id)+' ← الخزنة الرئيسية'});await refresh();toast('اتنقل '+money(tot)+' للخزنة الرئيسية')}finally{_busy=false}};
+
+// ---------- ليه الفلوس غير الربح؟ ----------
+const _closingBridge=V.closing;V.closing=()=>{let html=_closingBridge();if(!can('profit')||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||firstOpenMonth();const m=monthPL(k);
+ const A_=cashCheck(k),B_=cashCheck(addMonth(k,-1));const pv=monthPL(addMonth(k,-1));
+ const dCash=(A_.cash+A_.cust)-(B_.cash+B_.cust);const dSup=A_.sup-B_.sup;const dInv=m.closeInv-m.openInv;const dRecv=A_.recv-B_.recv;const unpaidCost=A_.char+Math.max(0,A_.acc-B_.acc);
+ const other=dCash-(m.net+dSup-dInv+unpaidCost-dRecv);
+ const R=(l,v,s)=>`<tr><td>${l}</td><td class="n ${v>=0?'':'down'}">${v>=0?'+':'−'} ${fmt(Math.abs(v))}</td>${s?`<td class="small muted">${s}</td>`:'<td></td>'}</tr>`;
+ const card=`<div class="card" style="margin-top:12px"><h2>ليه الفلوس اللي في الخزن غير صافي الربح؟ ${ti('الربح بيتحسب على الفواتير، والفلوس بتتحسب على اللي اتقبض واتدفع فعلًا. ده الفرق بينهم بالتفصيل')}</h2><div class="tbl-wrap" style="margin-top:8px"><table>
+  <tr class="tot"><td>صافي ربح ${mName(k)}</td><td class="n">${fmt(m.net)}</td><td></td></tr>
+  ${Math.abs(dSup)>0.5?R('فواتير موردين لسه ما اتدفعتش',dSup,'الفلوس لسه معاك، بس هتدفعها'):''}
+  ${Math.abs(dInv)>0.5?R(dInv>0?'المخزون زاد':'المخزون قل',-dInv,dInv>0?'جزء من الربح بقى بضاعة في المخزن مش كاش':'اتباع من مخزون الشهر اللي فات'):''}
+  ${unpaidCost>0.5?R('تكاليف اتحسبت ولسه ما اتدفعتش',unpaidCost,'لله والمصروفات المستحقة'):''}
+  ${Math.abs(dRecv)>0.5?R(dRecv>0?'فلوس لسه عند العملاء':'تحصيل فلوس شهور قبل كده',-dRecv,''):''}
+  ${Math.abs(other)>0.5?R('فروقات تانية',other,'مرتبات اتصرفت بفرق بسيط عن المحسوب، وتقريب'):''}
+  <tr class="tot"><td>الفلوس اللي زادت في الخزن خلال الشهر</td><td class="n">${fmt(dCash)}</td><td></td></tr></table></div>
+  <p class="small muted" style="margin-top:6px">يعني ${fmt(m.net)} ربح الشهر، لكن اللي تقدر تسحبه فعلًا هو «المتاح تسحبه» تحت، بعد ما تشيل اللي عليك.</p></div>`;
+ const at=html.indexOf('<div class="card" style="margin-top:12px"><h2>قبل ما توزع');return at>0?html.slice(0,at)+card+html.slice(at):html+card};

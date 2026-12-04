@@ -255,7 +255,7 @@ function closeChecklist(k){const me_=monthEnd(k);const out=[];const cnt=S.counts
  out.push({ok:!!(cnt&&cnt.status==='approved'),hard:true,t:'جرد آخر الشهر معتمد',d:cnt&&cnt.status==='approved'?'اتعتمد · عجز '+money(cnt.loss)+' · زيادة '+money(cnt.gain):'لازم يتعتمد من «المخزن والجرد» قبل الإقفال',go:'stock',tab:'count'});
  const pa=S.att.filter(a=>a.status==='pending'&&inMonth(a.d,k)).length;out.push({ok:!pa,t:'الحضور معتمد',d:pa?pa+' يوم حضور مستني اعتماد':'كله معتمد',go:'staff',tab:'att'});
  const unpaid=S.staff.filter(w=>w.active&&w.type==='monthly'&&!S.payroll.some(p=>p.w===w.id&&p.m===k));out.push({ok:!unpaid.length,t:'مرتبات الشهر',d:unpaid.length?unpaid.length+' موظف لسه ما قبضش مرتب الشهر (مش مشكلة، المرتب محسوب على الشهر)':'اتصرفت',go:'staff'});
- const cu=S.couriers.filter(c=>custodyBal(c.id)>0.5);out.push({ok:!cu.length,t:'عهدة المناديب',d:cu.length?cu.map(c=>c.name+' '+money(custodyBal(c.id))).join(' · '):'مفيش فلوس مع المناديب',go:'cash'});
+ const cbal=c=>S.custody.filter(x=>x.courier===c.id&&x.d<=me_).reduce((s,x)=>s+x.amt,0);const cu=S.couriers.filter(c=>cbal(c)>0.5);out.push({ok:!cu.length,t:'عهدة المناديب يوم '+dShort(me_),d:cu.length?cu.map(c=>c.name+' '+money(cbal(c))).join(' · '):'مفيش فلوس مع المناديب',go:'cash'});
  const adv=S.staff.reduce((s,w)=>s+advRem(w),0);out.push({ok:true,t:'السلف المفتوحة',d:adv?money(adv)+' لسه ما اتسددتش (بتتخصم من القبض الجاي)':'مفيش',go:'staff',tab:'adv'});
  const outO=S.orders.filter(o=>o.status==='out'&&outMonth(o)===k).length;out.push({ok:!outO,t:'أوردرات مع المندوب',d:outO?outO+' أوردر لسه ما اتأكدش تسليمه':'كله اتسلّم',go:'orders'});
  return out}
