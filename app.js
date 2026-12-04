@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='3.8.2 · اختيارات الصوص';const APP_BATCH=3;
+const APP_VERSION='3.8.3 · اقتراحات التقديم';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -553,9 +553,9 @@ async function nodesToPdf(nodes,filename,ret){if(!window.html2canvas||!window.js
 // ================= MENU =================
 const bvars=B=>{const c=Object.assign({ink:'#7a5520',acc:'#c9a46a',acc2:'#94692c',line:'#e1c9a0',bg1:'#fffaf3',bg2:'#f3e6d3'},B.c||{});return `--mk-ink:${c.ink};--mk-acc:${c.acc};--mk-acc2:${c.acc2};--mk-line:${c.line};--mk-bg1:${c.bg1};--mk-bg2:${c.bg2}`};
 const menuOf=p=>Object.assign({show:true,desc:'',img:'',mode:'fixed',opts:[]},p.menu||{});
-const OPT_COLORS={'توت':'#4a3b7a','بلوبيري':'#3e4f8f','راسبيري':'#c2264b','فراولة':'#d9384f','لوتس':'#c4823e','نوتيلا':'#5a3220','شوكولاتة':'#4a2a18','كراميل':'#c98a2c','بستاشيو':'#8aa046','فستق':'#8aa046','مانجو':'#f0a020','بندق':'#8b5a2b','وايت شوكلت':'#efe2c8','أوريو':'#2b2b2b','باشن فروت':'#e0a91c'};
+const OPT_COLORS={'توت':'#4a3b7a','بلوبيري':'#3e4f8f','راسبيري':'#c2264b','فراولة':'#d9384f','لوتس':'#c4823e','نوتيلا':'#5a3220','شوكولاتة':'#4a2a18','كراميل':'#c98a2c','بستاشيو':'#8aa046','فستق':'#8aa046','مانجو':'#f0a020','بندق':'#8b5a2b','وايت شوكلت':'#efe2c8','أوريو':'#2b2b2b','باشن فروت':'#e0a91c','بوينو':'#b87a3d','فيريرو':'#7a4a22','روشيه':'#7a4a22'};
 const optColor=n=>{const k=Object.keys(OPT_COLORS).find(x=>n.includes(x));if(k)return OPT_COLORS[k];let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h},45%,45%)`};
-const optsHTML=(m,sz)=>{const o=(m.opts||[]).filter(Boolean);if(!o.length)return '';sz=sz||34;return `<div style="margin-top:8px"><div style="font-size:11px;letter-spacing:1px;color:var(--mk-acc2);margin-bottom:5px">الصوص حسب اختيارك</div><div style="display:flex;flex-wrap:wrap;gap:10px">${o.map(n=>`<div style="text-align:center;width:${sz+18}px"><div style="width:${sz}px;height:${sz}px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),transparent 45%),${optColor(n)};border:2px solid #fff;box-shadow:0 0 0 1px var(--mk-acc),0 3px 6px rgba(0,0,0,.15)"></div><div style="font-size:10.5px;color:#5b4a40;margin-top:3px;white-space:nowrap">${esc(n)}</div></div>`).join('')}</div></div>`};
+const optsHTML=(m,sz)=>{const o=(m.opts||[]).filter(Boolean);if(!o.length)return '';sz=sz||34;return `<div style="margin-top:8px"><div style="font-size:11px;color:var(--mk-acc2);margin-bottom:5px">يُورَّد كلاسيك بدون صوص · <span style="color:#8a7560">اقتراحات للتقديم عندك:</span></div><div style="display:flex;flex-wrap:wrap;gap:10px">${o.map(n=>`<div style="text-align:center;width:${sz+18}px"><div style="width:${sz}px;height:${sz}px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),transparent 45%),${optColor(n)};border:2px solid #fff;box-shadow:0 0 0 1px var(--mk-acc),0 3px 6px rgba(0,0,0,.15)"></div><div style="font-size:10.5px;color:#5b4a40;margin-top:3px;white-space:nowrap">${esc(n)}</div></div>`).join('')}</div></div>`};
 async function saveMenu(p,patch){const m=Object.assign(menuOf(p),patch);await dbx(sb.from('products').update({menu:m}).eq('id',p.id));p.menu=m}
 function priceHTML(p,big){const m=menuOf(p);const pr=p.price;
  if(m.mode==='request')return `<div style="font-family:'El Messiri',serif;font-size:${big?20:15}px;color:var(--mk-ink)">السعر حسب الطلب</div><div style="font-size:11px;color:#8a7560">تواصل معانا</div>`;
