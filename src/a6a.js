@@ -289,7 +289,7 @@ V.closing=()=>{if(!can('profit'))return head('الإقفال والتقارير'
    <tr class="tot"><td>إجمالي التكاليف (التكلفة الكاملة)</td><td class="n">${fmt(tc)}</td><td class="n">${P(tc)}</td></tr>
    <tr class="tot"><td>صافي الربح${mgAmt?' قبل حصة الإدارة':''}</td><td class="n ${m.net>=0?'up':'down'}">${fmt(m.net)}</td><td class="n">${P(m.net)}</td></tr>
    ${mg.map(p=>R(esc(p.name)+' ('+fmt(p.rate,1)+'% من الصافي)',Math.max(0,m.net)*p.rate/100)).join('')}
-   ${mgAmt?`<tr class="tot"><td>الصافي ليك</td><td class="n ${m.net-mgAmt>=0?'up':'down'}">${fmt(m.net-mgAmt)}</td><td class="n">${P(m.net-mgAmt)}</td></tr>`:''}
+   ${mgAmt?`<tr class="tot"><td>الباقي بعد حصص الإدارة (يتقسم على الشركاء بنسبة رأس المال)</td><td class="n ${m.net-mgAmt>=0?'up':'down'}">${fmt(m.net-mgAmt)}</td><td class="n">${P(m.net-mgAmt)}</td></tr>`:''}
    <tr><td colspan="3" class="small muted">العمالة = ${pct(m.payroll/(opx||1))} من المصروفات (من غير الخامات) · الخامات ${P(m.cogs)} + باقي التكاليف ${P(opx)} = ${P(tc)}</td></tr>`})()}</table></div></div>
  ${m.counted&&m.std&&m.cogs>(m.std+(m.retCost||0))*1.03?`<div class="alert bad" style="margin-top:8px"><span class="dot"></span><div>التكلفة الفعلية أعلى من الوصفات بـ ${pct(m.cogs/(m.std+(m.retCost||0))-1)}. راجع الهدر أو الكميات في الوصفات أو فروق الجرد.</div></div>`:''}
  ${m.closed?'':`<div class="card" style="margin-top:12px"><h2>قبل الإقفال</h2><div class="list" style="margin-top:6px">${ck.map(x=>`<div class="li click" data-a="go" data-v="${x.go}"${x.tab?` data-tab="${x.tab}"`:''}><div class="main"><div class="t">${x.ok?'✅':x.hard?'⛔':'⚠️'} ${x.t}</div><div class="s">${esc(x.d)}</div></div></div>`).join('')}</div>
