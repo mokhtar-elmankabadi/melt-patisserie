@@ -254,17 +254,17 @@ function cashCheck(k){const cur=curMonth();const end=!k||k>=cur?'9999':monthEnd(
  const tbal=t=>t.bal-S.cashLog.filter(c=>c.t===t.id&&after(c.d)).reduce((s,c)=>s+c.amt,0);
  const cash=S.treasuries.reduce((s,t)=>s+tbal(t),0);const cust=S.custody.filter(x=>!after(x.d)).reduce((s,x)=>s+x.amt,0);
  const sup_=S.suppliers.reduce((s,x)=>{const sv=x;let b=+sv.opening||0;S.purchases.filter(p=>p.s===x.id&&!after(p.d)).forEach(p=>{b+=purTotal(p)-p.paid});S.supPay.filter(p=>p.s===x.id&&!after(p.d)).forEach(p=>b-=p.amt);return s+Math.max(0,b)},0);
- const acc=S.accruals.filter(a=>!k||a.m<=k).reduce((s,a)=>s+Math.max(0,a.amt-(a.paid||0)),0);
+ const OLD='2026-01';const acc=S.accruals.filter(a=>(!k||a.m<=k)&&a.m>=OLD).reduce((s,a)=>s+Math.max(0,a.amt-(a.paid||0)),0);const oldDebt=S.accruals.filter(a=>a.m<OLD).reduce((s,a)=>s+Math.max(0,a.amt-(a.paid||0)),0);
  const held=S.partners.filter(p=>!p.exited&&p.kind!=='main').reduce((s,p)=>s+Math.max(0,p.acct.filter(e=>!after(e.d)).reduce((a,e)=>a+e.amt,0)),0);
  const recv=S.orders.filter(o=>billable(o)&&!after(saleDate(o))).reduce((s,o)=>s+Math.max(0,o.total-S.payments.filter(p=>p.order===o.id&&!after(p.d)).reduce((a,p)=>a+p.amt,0)),0);
  let char=0;if(k){const m=monthPL(k);const paidCh=charityPaid(k);char=Math.max(0,(m.charity||0)-paidCh)}
- return {cash,cust,sup:sup_,acc,held,recv,char,free:cash+cust-sup_-acc-held-char,end,tbal}}
+ return {cash,cust,sup:sup_,acc,held,recv,char,oldDebt,free:cash+cust-sup_-acc-held-char,end,tbal}}
 const _closingCash=V.closing;V.closing=()=>{let html=_closingCash();if(!can('profit')||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||firstOpenMonth();const m=monthPL(k);const C=cashCheck(k);
  const card=`<div class="card" style="margin-top:12px"><h2>قبل ما توزع: الفلوس المتاحة فعلًا ${C.end!=='9999'?'يوم '+dShort(C.end):''} ${ti('الربح بيتحسب على الفواتير حتى لو لسه ما اتدفعتش. هنا بنشوف الكاش اللي في إيدك بعد ما تسدد كل اللي عليك')}</h2><div class="tbl-wrap" style="margin-top:8px"><table>
   <tr><td>الفلوس في الخزن</td><td class="n">${fmt(C.cash)}</td></tr>${C.cust?`<tr><td>عهدة مع المناديب</td><td class="n">${fmt(C.cust)}</td></tr>`:''}
   <tr><td>− علينا للموردين</td><td class="n down">${fmt(C.sup)}</td></tr>${C.acc?`<tr><td>− مصروفات مستحقة لسه ما اتدفعتش</td><td class="n down">${fmt(C.acc)}</td></tr>`:''}${C.held?`<tr><td>− محتجز للشركاء (حصص لسه ما اتصرفتش)</td><td class="n down">${fmt(C.held)}</td></tr>`:''}${C.char?`<tr><td>− لله / جمعية خيرية (لسه ما اتصرفتش)</td><td class="n down">${fmt(C.char)}</td></tr>`:''}
   <tr class="tot"><td>المتاح تسحبه من غير ما تقع في مديونية</td><td class="n ${C.free>=0?'up':'down'}">${fmt(C.free)}</td></tr>
-  ${C.recv?`<tr><td class="muted">ليك عند العملاء (لسه ما اتحصلش، مش محسوب فوق)</td><td class="n muted">${fmt(C.recv)}</td></tr>`:''}</table></div>
+  ${C.recv?`<tr><td class="muted">ليك عند العملاء (لسه ما اتحصلش، مش محسوب فوق)</td><td class="n muted">${fmt(C.recv)}</td></tr>`:''}${C.oldDebt?`<tr><td class="muted">ديون قديمة من قبل السيستم (زي متأخرات التأمينات) — مش محسوبة فوق</td><td class="n muted">${fmt(C.oldDebt)}</td></tr>`:''}</table></div>
   ${m.net>C.free?`<div class="alert warn" style="margin-top:8px"><span class="dot"></span><div>صافي ربح ${mName(k)} ${money(m.net)} أكبر من المتاح ${money(Math.max(0,C.free))}. يعني جزء من الربح لسه بضاعة أو فلوس عند العملاء أو مستني تسدد بيه الموردين. اسحب في حدود المتاح بس.</div></div>`:''}</div>`;
  const at=html.lastIndexOf('<div class="card" style="margin-top:12px"><h2>توزيع الأرباح');return at>0?html.slice(0,at)+card+html.slice(at):html+card};
 
@@ -371,3 +371,7 @@ const _homeCh=V.home;V.home=()=>{let html=_homeCh();if(!S.ready||!me().owner||!(
 A.charityPay=el=>{const k=el.dataset.v,amt=+el.dataset.amt;sheet(`<h2>لله عن ${mName(k)}</h2><div class="fgrid"><div class="field"><label for="ch-a">المبلغ</label><input id="ch-a" type="number" value="${Math.round(amt*100)/100}"></div><div class="field"><label for="ch-t">طلعت من أنهي خزنة</label><select id="ch-t">${S.treasuries.map(t=>`<option value="${t.id}" ${t.id==='t7'?'selected':''}>${esc(t.holder)} — ${esc(t.method)}</option>`).join('')}</select></div></div>
  <p class="small muted" style="margin-top:6px">مش هتتحسب مصروف تاني، لأنها محسوبة خلاص في قائمة دخل ${mName(k)}.</p><button class="btn block" style="margin-top:12px" data-a="charityPaySave" data-v="${k}">تم الإخراج</button>`)};
 A.charityPaySave=async el=>{if(_busy)return;const k=el.dataset.v;const v=num('ch-a');if(v<=0)return;_busy=true;try{await rpc('add_expense',{p:{cat:'لله',amount:v,treasury_id:val('ch-t'),note:'عن '+k}});closeSheet();await refresh();toast('اتسجل إخراج '+money(v))}finally{_busy=false}};
+
+const _homeTax=V.home;V.home=()=>{let html=_homeTax();if(!S.ready||!me().owner)return html;const m=today().slice(5,7);if(m!=='03')return html;const y=today().slice(0,4);
+ const paid=S.expenses.some(e=>/ضرايب|ضرائب/.test(e.cat)&&e.d.startsWith(y));if(paid)return html;
+ return `<div class="alert warn" style="margin-bottom:12px"><span class="dot"></span><div><b>الإقفال الضريبي السنوي</b><div class="small">ضرايب السنة حوالي 2,000 ج بتتدفع في مارس. سجّلها من المصروفات بند «ضرايب» لما تدفعها.</div></div></div>`+html};
