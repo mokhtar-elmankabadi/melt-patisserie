@@ -255,7 +255,7 @@ function cashCheck(k){const cur=curMonth();const end=!k||k>=cur?'9999':monthEnd(
  const cash=S.treasuries.reduce((s,t)=>s+tbal(t),0);const cust=S.custody.filter(x=>!after(x.d)).reduce((s,x)=>s+x.amt,0);
  const sup_=S.suppliers.reduce((s,x)=>{const sv=x;let b=+sv.opening||0;S.purchases.filter(p=>p.s===x.id&&!after(p.d)).forEach(p=>{b+=purTotal(p)-p.paid});S.supPay.filter(p=>p.s===x.id&&!after(p.d)).forEach(p=>b-=p.amt);return s+Math.max(0,b)},0);
  const OLD='2026-01';const acc=S.accruals.filter(a=>(!k||a.m<=k)&&a.m>=OLD).reduce((s,a)=>s+Math.max(0,a.amt-(a.paid||0)),0);const oldDebt=S.accruals.filter(a=>a.m<OLD).reduce((s,a)=>s+Math.max(0,a.amt-(a.paid||0)),0);
- const held=S.partners.filter(p=>!p.exited&&p.kind!=='main').reduce((s,p)=>s+Math.max(0,p.acct.filter(e=>!after(e.d)).reduce((a,e)=>a+e.amt,0)),0);
+ const mains=S.partners.filter(p=>p.kind==='main').map(p=>p.name);const held=S.partners.filter(p=>!p.exited&&p.kind!=='main'&&!mains.some(n=>p.name.startsWith(n))).reduce((s,p)=>s+Math.max(0,p.acct.filter(e=>!after(e.d)).reduce((a,e)=>a+e.amt,0)),0);
  const recv=S.orders.filter(o=>billable(o)&&!after(saleDate(o))).reduce((s,o)=>s+Math.max(0,o.total-S.payments.filter(p=>p.order===o.id&&!after(p.d)).reduce((a,p)=>a+p.amt,0)),0);
  let char=0;if(k){const m=monthPL(k);const paidCh=charityPaid(k);char=Math.max(0,(m.charity||0)-paidCh)}
  return {cash,cust,sup:sup_,acc,held,recv,char,oldDebt,free:cash+cust-sup_-acc-held-char,end,tbal}}
