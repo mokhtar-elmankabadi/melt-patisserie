@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='4.4.5 · تعديل فاتورة الشراء لحمزة';const APP_BATCH=3;
+const APP_VERSION='4.4.6 · فواتير لينا عند العملاء';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -244,7 +244,7 @@ A.userMenu=()=>sheet(`<h2>${esc(me().name)}</h2><p class="sub">${esc(me().role||
  <div class="li click" data-a="logout"><div class="main"><div class="t down">تسجيل خروج</div><div class="s">هتحتاج الإيميل وكلمة السر تاني</div></div></div></div><p class="small muted">${APP_VERSION}</p>`);
 function dateLine(){const d=new Date();const days=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];return (VIEW==='home'?'صباح الخير · ':'')+days[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear()}
 function head(title,sub,actions){return `<div class="phead"><div><div class="eyebrow">${dateLine()}</div><h1>${title}</h1>${sub?`<p class="sub">${sub}</p>`:''}</div>${actions?`<div class="row">${actions}</div>`:''}</div>`}
-function kpi(l,v,d,o){o=o||{};const go=o.go?` data-a="go" data-v="${o.go}"${o.tab?` data-tab="${o.tab}"`:''} tabindex="0" role="link"`:'';
+function kpi(l,v,d,o){o=o||{};if(o.a){o.go=o.go||'_';}const go=o.a?` data-a="${o.a}" tabindex="0" role="link"`:o.go?` data-a="go" data-v="${o.go}"${o.tab?` data-tab="${o.tab}"`:''} tabindex="0" role="link"`:'';
  return `<div class="kpi ${o.go?'go':''} ${o.hl?'hl':''}"${go}${o.tip?tip(o.tip):''}>${o.go?'<span class="go-ic">↖</span>':''}<div class="l">${l}${o.tip?ti(o.tip):''}</div><div class="v ${o.cls||''}">${v}</div>${d?`<div class="d">${d}</div>`:''}</div>`}
 const mv=n=>`${fmt(n)}<small>ج.م</small>`;
 function go(v,tab){VIEW=v;if(tab)TAB[v]=tab;try{history.replaceState(null,'','#'+v)}catch(e){};render();window.scrollTo(0,0)}
@@ -1017,7 +1017,7 @@ A.menuPdf=async()=>{if(!menuCheck())return;await _menuPdf();const M=TAB.menuGen;
 // ---------- HOME additions ----------
 const _home=V.home;
 V.home=()=>{if(!canSeeReal('home')&&S.myCourier)return courierView();let html=_home();const open=S.orders.filter(o=>!['delivered','cancelled'].includes(o.status));const recv=S.customers.reduce((s,c)=>s+custLedger(c.id).bal,0);const m=today().slice(0,7);const sales=S.orders.filter(o=>billable(o)&&o.date.slice(0,7)===m).reduce((s,o)=>s+o.total,0);const appr=S.orders.filter(o=>o.status==='approval');
- const box=`<div class="grid4" style="margin-bottom:14px">${kpi('مبيعات الشهر',mv(sales),S.orders.filter(o=>billable(o)&&o.date.slice(0,7)===m).length+' فاتورة',{go:'orders',tab:'delivered',hl:1})}${kpi('أوردرات مفتوحة',`${open.length}`,appr.length?`<span class="down">${appr.length} بانتظار موافقة</span>`:'',{go:'orders',tab:'open'})}${kpi('لينا عند العملاء',mv(recv),S.customers.filter(c=>custLedger(c.id).overdue>0.5).length+' متأخرين',{go:'customers',cls:'up'})}${kpi('فلوس مع المناديب',mv(S.couriers.reduce((s,c)=>s+custodyBal(c.id),0)),'لسه ما اتسلّمتش',{go:'cash'})}</div>
+ const box=`<div class="grid4" style="margin-bottom:14px">${kpi('مبيعات الشهر',mv(sales),S.orders.filter(o=>billable(o)&&o.date.slice(0,7)===m).length+' فاتورة',{go:'orders',tab:'delivered',hl:1})}${kpi('أوردرات مفتوحة',`${open.length}`,appr.length?`<span class="down">${appr.length} بانتظار موافقة</span>`:'',{go:'orders',tab:'open'})}${kpi('لينا عند العملاء',mv(recv),S.customers.filter(c=>custLedger(c.id).overdue>0.5).length+' متأخرين',{a:'recvList',cls:'up'})}${kpi('فلوس مع المناديب',mv(S.couriers.reduce((s,c)=>s+custodyBal(c.id),0)),'لسه ما اتسلّمتش',{go:'cash'})}</div>
  ${open.length?`<div class="card" style="margin-bottom:14px"><div class="between"><h2>الأوردرات المفتوحة</h2><button class="btn sm" data-a="newOrder">+ أوردر</button></div><div class="list">${open.slice(-8).reverse().map(orderRow).join('')}</div></div>`:''}`;
  return html.replace('<div class="grid4">',box+'<div class="grid4">')};
 
@@ -1035,6 +1035,15 @@ A.moveColl=el=>{const p=S.payments.find(x=>x.id===el.dataset.v);if(!p)return;con
  <div class="field"><label for="mc-t">الفلوس وصلت فين</label><select id="mc-t">${S.treasuries.map(t=>`<option value="${t.id}">${esc(t.holder)} — ${esc(t.method)}</option>`).join('')}</select></div>
  <button class="btn block" style="margin-top:12px" data-a="moveCollGo" data-v="${p.id}">تمام</button>`)};
 A.moveCollGo=async el=>{if(_busy)return;_busy=true;try{await rpc('move_collection',{p_payment:el.dataset.v,p_treasury:val('mc-t')});closeSheet();await refresh();toast('اتشالت من عهدة المندوب ودخلت الخزنة')}finally{_busy=false}};
+
+A.recvList=()=>{const rows=S.orders.filter(o=>billable(o)&&oTotals(o).rem>0.5).map(o=>{const c=cust(o.cu)||{};const t=oTotals(o);const due=daysAddISO(o.date,c.days||0);return {o,c,rem:t.rem,due,late:c.pay==='credit'?due<today():o.date<today()}}).sort((a,b)=>a.o.date<b.o.date?-1:1);
+ const by={};rows.forEach(r=>{(by[r.c.id]=by[r.c.id]||{c:r.c,rows:[],sum:0}).rows.push(r);by[r.c.id].sum+=r.rem});
+ const op=S.customers.map(c=>{const L=custLedger(c.id);const inv=(by[c.id]||{sum:0}).sum;return {c,diff:L.bal-inv}}).filter(x=>Math.abs(x.diff)>0.5);
+ const tot=S.customers.reduce((s,c)=>s+custLedger(c.id).bal,0);
+ sheet(`<h2>لينا عند العملاء</h2><p class="sub">الفواتير اللي لسه ما اتحصلتش (أو اتحصل جزء منها) · الأقدم الأول</p><div class="kpi" style="margin-bottom:10px"><div class="l">الإجمالي</div><div class="v up">${money(tot)}</div><div class="d">${rows.length} فاتورة</div></div>
+ ${Object.values(by).sort((a,b)=>b.sum-a.sum).map(g=>`<div class="card" style="margin-bottom:10px"><div class="between"><b>${esc(g.c.name||'')}</b><b class="num">${money(g.sum)}</b></div><div class="list" style="margin-top:6px">${g.rows.map(r=>`<div class="li click" data-a="openOrder" data-v="${r.o.id}"><div class="main"><div class="t">${esc(r.o.inv)} · ${dShort(r.o.date)}</div><div class="s">إجمالي ${money(oTotals(r.o).total)}${r.o.collectBy?' · المسؤول '+esc(r.o.collectBy):''}${r.c.pay==='credit'?' · الاستحقاق '+dShort(r.due):''}</div></div><div class="e"><div class="b">${money(r.rem)}</div>${r.late?'<span class="pill bad">متأخر</span>':''}</div></div>`).join('')}</div></div>`).join('')||'<div class="empty">كل الفواتير متحصلة</div>'}
+ ${op.length?`<div class="card"><h3>فروق على الحساب (رصيد افتتاحي أو تحصيل مقدم)</h3><div class="list">${op.map(x=>`<div class="li click" data-a="custDetail" data-v="${x.c.id}"><div class="main"><div class="t">${esc(x.c.name)}</div></div><div class="e"><div class="b">${money(x.diff)}</div></div></div>`).join('')}</div></div>`:''}
+ <button class="btn sec block" style="margin-top:10px" data-a="go" data-v="customers">كل العملاء وكشوف الحساب</button>`)};
 // ================= BATCH 3: MONEY & PEOPLE =================
 const uid=p=>(p||'x')+Math.random().toString(36).slice(2,9);
 const curMonth=()=>today().slice(0,7);

@@ -87,7 +87,7 @@ A.userMenu=()=>sheet(`<h2>${esc(me().name)}</h2><p class="sub">${esc(me().role||
  <div class="li click" data-a="logout"><div class="main"><div class="t down">تسجيل خروج</div><div class="s">هتحتاج الإيميل وكلمة السر تاني</div></div></div></div><p class="small muted">${APP_VERSION}</p>`);
 function dateLine(){const d=new Date();const days=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];return (VIEW==='home'?'صباح الخير · ':'')+days[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear()}
 function head(title,sub,actions){return `<div class="phead"><div><div class="eyebrow">${dateLine()}</div><h1>${title}</h1>${sub?`<p class="sub">${sub}</p>`:''}</div>${actions?`<div class="row">${actions}</div>`:''}</div>`}
-function kpi(l,v,d,o){o=o||{};const go=o.go?` data-a="go" data-v="${o.go}"${o.tab?` data-tab="${o.tab}"`:''} tabindex="0" role="link"`:'';
+function kpi(l,v,d,o){o=o||{};if(o.a){o.go=o.go||'_';}const go=o.a?` data-a="${o.a}" tabindex="0" role="link"`:o.go?` data-a="go" data-v="${o.go}"${o.tab?` data-tab="${o.tab}"`:''} tabindex="0" role="link"`:'';
  return `<div class="kpi ${o.go?'go':''} ${o.hl?'hl':''}"${go}${o.tip?tip(o.tip):''}>${o.go?'<span class="go-ic">↖</span>':''}<div class="l">${l}${o.tip?ti(o.tip):''}</div><div class="v ${o.cls||''}">${v}</div>${d?`<div class="d">${d}</div>`:''}</div>`}
 const mv=n=>`${fmt(n)}<small>ج.م</small>`;
 function go(v,tab){VIEW=v;if(tab)TAB[v]=tab;try{history.replaceState(null,'','#'+v)}catch(e){};render();window.scrollTo(0,0)}
