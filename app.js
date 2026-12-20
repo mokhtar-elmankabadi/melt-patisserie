@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='4.5.0 · كشف الخزنة الرئيسية وسجل الأرباح';const APP_BATCH=3;
+const APP_VERSION='4.5.1 · قفل بعد ساعة والخزنة الرئيسية للمالك';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -133,13 +133,13 @@ async function afterLogin(fresh){const {data}=await sb.auth.getSession();SESSION
  if(!u.active){authShell(`<h2>الحساب ده متوقف</h2><p class="muted">كلّم المالك.</p><button class="btn sec" data-a="logout">خروج</button>`);return}
  subscribeRealtime();
  if(fresh&&!lsGet(PIN_KEY())){showPinSetup();return}
- if(!fresh&&lsGet(PIN_KEY())){showLock();return}
+ if(!fresh&&lsGet(PIN_KEY())&&!recentActive()){showLock();return}
  startApp()}
 function startApp(){LOCKED=false;const h=(location.hash||'').slice(1);if(SCREENS.some(s=>s.id===h&&s.b<=APP_BATCH))VIEW=h;if(!canSee(VIEW)&&S.myCourier)VIEW='orders';else if(!canSee(VIEW)&&S.myStaff)VIEW='me';render();armIdle()}
 function pinPad(title,sub,act,extra){PIN_BUF='';authShell(`<h2 style="margin:6px 0 2px">${title}</h2><p class="small muted">${sub}</p><div class="pin-dots" id="pdots">${'<i></i>'.repeat(6)}</div>
  <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-a="pinKey" data-v="${n}">${n}</button>`).join('')}<button data-a="pinKey" data-v="del" aria-label="مسح">⌫</button><button data-a="pinKey" data-v="0">0</button><button data-a="pinKey" data-v="ok" data-next="${act}" aria-label="تأكيد">✓</button></div>${extra||''}<p class="small muted kb-hint" style="margin-top:10px">⌨️ على الكمبيوتر تقدر تكتب الرمز بالكيبورد وتدوس Enter</p>`)}
 function showPinSetup(){pinPad('اختار رمز سري','من 4 لـ 6 أرقام، بيفتح بيه السيستم على الجهاز ده من غير الإيميل','pinSet1',`<button class="btn ghost sm" style="margin-top:10px" data-a="pinSkip">تخطي دلوقتي</button>`)}
-function showLock(){const bio=lsGet(BIO_KEY());pinPad('أهلاً '+esc(me().name),'اكتب رمزك السري','pinCheck',`${bio?'<button class="btn sec block" style="margin-top:12px" data-a="bioUnlock">الدخول بالبصمة</button>':''}<button class="btn ghost sm" style="margin-top:8px" data-a="logout">دخول بحساب تاني</button>`);LOCKED=true;if(bio)setTimeout(()=>A_AUTH.bioUnlock(),300)}
+function showLock(){const bio=lsGet(BIO_KEY());pinPad('أهلاً '+esc(me().name),'اكتب رمزك السري','pinCheck',`${bio?'<button class="btn sec block" style="margin-top:12px" data-a="bioUnlock">الدخول بالبصمة أو قفل الموبايل</button>':''}<button class="btn ghost sm" style="margin-top:8px" data-a="logout">دخول بحساب تاني</button>`);LOCKED=true;if(bio)setTimeout(()=>A_AUTH.bioUnlock(),300)}
 let PIN_FIRST='',PIN_TRIES=0;
 A_AUTH.pinKey=async el=>{const v=el.dataset.v;if(v==='del')PIN_BUF=PIN_BUF.slice(0,-1);else if(v==='ok'){const nx=el.dataset.next;if(PIN_BUF.length<4){toast('الرمز من 4 لـ 6 أرقام');return}
   if(nx==='pinSet1'){if(/^(\d)\1+$/.test(PIN_BUF)||'0123456789'.includes(PIN_BUF)||'9876543210'.includes(PIN_BUF)){toast('اختار رمز أصعب من كده');PIN_BUF='';dots();return}PIN_FIRST=PIN_BUF;pinPad('أكّد الرمز','اكتبه تاني','pinSet2');return}
@@ -148,12 +148,15 @@ A_AUTH.pinKey=async el=>{const v=el.dataset.v;if(v==='del')PIN_BUF=PIN_BUF.slice
  else if(PIN_BUF.length<6)PIN_BUF+=v;dots()};
 function dots(){document.querySelectorAll('#pdots i').forEach((d,i)=>d.classList.toggle('on',i<PIN_BUF.length))}
 A_AUTH.pinSkip=()=>startApp();
-function offerBio(){if(!window.PublicKeyCredential){startApp();return}authShell(`<h2>الدخول بالبصمة؟</h2><p class="muted small">لو موبايلك فيه بصمة أو Face ID، تقدر تفتح بيها بدل الرمز.</p><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-a="bioSetup">تفعيل البصمة</button><button class="btn sec" data-a="pinSkip">مش دلوقتي</button></div>`)}
+function offerBio(){if(!window.PublicKeyCredential){startApp();return}authShell(`<h2>الدخول بالبصمة؟</h2><p class="muted small">تقدر تفتح ببصمة الصباع، أو Face ID على الآيفون، أو بقفل الموبايل نفسه (النقش أو الرقم السري بتاع الموبايل) بدل رمز السيستم.</p><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-a="bioSetup">تفعيل البصمة</button><button class="btn sec" data-a="pinSkip">مش دلوقتي</button></div>`)}
 A_AUTH.bioSetup=async()=>{try{const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'MELT Patisserie'},user:{id:new TextEncoder().encode(SESSION.user.id.slice(0,32)),name:SESSION.user.email||'user',displayName:me().name||'user'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});
- lsSet(BIO_KEY(),btoa(String.fromCharCode(...new Uint8Array(c.rawId))));toast('اتفعّلت البصمة')}catch(e){toast('البصمة مش متاحة على الجهاز ده')}startApp()};
+ lsSet(BIO_KEY(),btoa(String.fromCharCode(...new Uint8Array(c.rawId))));toast('اتفعّلت')}catch(e){toast('ما اتفعّلتش: '+(e&&e.name==='NotAllowedError'?'اتلغت أو الموبايل رفض':(e&&e.message)||'الجهاز مش داعم'))}startApp()};
 A_AUTH.bioUnlock=async()=>{try{const id=Uint8Array.from(atob(lsGet(BIO_KEY())),c=>c.charCodeAt(0));await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id}],userVerification:'required',timeout:60000}});startApp()}catch(e){}};
-function armIdle(){const reset=()=>{clearTimeout(idleT);idleT=setTimeout(()=>{if(lsGet(PIN_KEY())&&!LOCKED){closeSheet();showLock()}},10*60*1000)};['click','keydown','touchstart'].forEach(e=>document.addEventListener(e,reset,{passive:true}));reset()}
-A_AUTH.lockNow=()=>{if(lsGet(PIN_KEY())){closeSheet();showLock()}else toast('اعمل رمز سري الأول من زرار اسمك')};
+const LOCK_MS=60*60*1000;const LAST_KEY=()=>'melt_last_'+(SESSION&&SESSION.user?SESSION.user.id:'');let _lastW=0;
+function touchActive(){const n=Date.now();if(n-_lastW>15000){_lastW=n;try{localStorage.setItem(LAST_KEY(),String(n))}catch(e){}}}
+function recentActive(){try{const t=+localStorage.getItem(LAST_KEY())||0;return t&&Date.now()-t<LOCK_MS}catch(e){return false}}
+let _armed=false;function armIdle(){touchActive();const reset=()=>{if(LOCKED)return;touchActive();clearTimeout(idleT);idleT=setTimeout(()=>{if(lsGet(PIN_KEY())&&!LOCKED){closeSheet();showLock()}},LOCK_MS)};if(!_armed){_armed=true;['click','keydown','touchstart','scroll'].forEach(e=>document.addEventListener(e,reset,{passive:true}));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!LOCKED&&lsGet(PIN_KEY())&&!recentActive()){closeSheet();showLock()}else if(document.visibilityState==='hidden'&&!LOCKED){_lastW=0;touchActive()}})}reset()}
+A_AUTH.lockNow=()=>{if(lsGet(PIN_KEY())){try{localStorage.removeItem(LAST_KEY())}catch(e){}closeSheet();showLock()}else toast('اعمل رمز سري الأول من زرار اسمك')};
 A_AUTH.newPin=()=>{closeSheet();showPinSetup()};
 // ================= SHELL =================
 const A={};let VIEW='home',TAB={};
