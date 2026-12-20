@@ -258,11 +258,12 @@ function cashCheck(k){const cur=curMonth();const end=!k||k>=cur?'9999':monthEnd(
  const mains=S.partners.filter(p=>p.kind==='main').map(p=>p.name);const held=S.partners.filter(p=>!p.exited&&p.kind!=='main'&&!mains.some(n=>p.name.startsWith(n))).reduce((s,p)=>s+Math.max(0,p.acct.filter(e=>!after(e.d)).reduce((a,e)=>a+e.amt,0)),0);
  const recv=S.orders.filter(o=>billable(o)&&!after(saleDate(o))).reduce((s,o)=>s+Math.max(0,o.total-S.payments.filter(p=>p.order===o.id&&!after(p.d)).reduce((a,p)=>a+p.amt,0)),0);
  let char=0;if(k){const m=monthPL(k);const paidCh=charityPaid(k);char=Math.max(0,(m.charity||0)-paidCh)}
- return {cash,cust,sup:sup_,acc,held,recv,char,oldDebt,free:cash+cust-sup_-acc-held-char,end,tbal}}
+ const adv=S.orders.filter(o=>o.status!=='cancelled'&&!(billable(o)&&!after(saleDate(o)))).reduce((a,o)=>a+S.payments.filter(p=>p.order===o.id&&!after(p.d)).reduce((x,p)=>x+p.amt,0),0);
+ return {cash,cust,sup:sup_,acc,held,recv,char,adv,oldDebt,free:cash+cust-sup_-acc-held-char-adv,end,tbal}}
 const _closingCash=V.closing;V.closing=()=>{let html=_closingCash();if(!can('profit')||(TAB.closing&&TAB.closing!=='month'))return html;const k=TAB.closeMonth||firstOpenMonth();const m=monthPL(k);const C=cashCheck(k);
  const card=`<div class="card" style="margin-top:12px"><h2>قبل ما توزع: الفلوس المتاحة فعلًا ${C.end!=='9999'?'يوم '+dShort(C.end):''} ${ti('الربح بيتحسب على الفواتير حتى لو لسه ما اتدفعتش. هنا بنشوف الكاش اللي في إيدك بعد ما تسدد كل اللي عليك')}</h2><div class="tbl-wrap" style="margin-top:8px"><table>
   <tr><td>الفلوس في الخزن</td><td class="n">${fmt(C.cash)}</td></tr>${C.cust?`<tr><td>عهدة مع المناديب</td><td class="n">${fmt(C.cust)}</td></tr>`:''}
-  <tr><td>− علينا للموردين</td><td class="n down">${fmt(C.sup)}</td></tr>${C.acc?`<tr><td>− مصروفات مستحقة لسه ما اتدفعتش</td><td class="n down">${fmt(C.acc)}</td></tr>`:''}${C.held?`<tr><td>− محتجز للشركاء (حصص لسه ما اتصرفتش)</td><td class="n down">${fmt(C.held)}</td></tr>`:''}${C.char?`<tr><td>− لله / جمعية خيرية (لسه ما اتصرفتش)</td><td class="n down">${fmt(C.char)}</td></tr>`:''}
+  <tr><td>− علينا للموردين</td><td class="n down">${fmt(C.sup)}</td></tr>${C.acc?`<tr><td>− مصروفات مستحقة لسه ما اتدفعتش</td><td class="n down">${fmt(C.acc)}</td></tr>`:''}${C.held?`<tr><td>− محتجز للشركاء (حصص لسه ما اتصرفتش)</td><td class="n down">${fmt(C.held)}</td></tr>`:''}${C.char?`<tr><td>− لله / جمعية خيرية (لسه ما اتصرفتش)</td><td class="n down">${fmt(C.char)}</td></tr>`:''}${C.adv?`<tr><td>− فلوس عملاء دفعوا مقدم ولسه ما استلموش</td><td class="n down">${fmt(C.adv)}</td></tr>`:''}
   <tr class="tot"><td>المتاح تسحبه من غير ما تقع في مديونية</td><td class="n ${C.free>=0?'up':'down'}">${fmt(C.free)}</td></tr>
   ${C.recv?`<tr><td class="muted">ليك عند العملاء (لسه ما اتحصلش، مش محسوب فوق)</td><td class="n muted">${fmt(C.recv)}</td></tr>`:''}${C.oldDebt?`<tr><td class="muted">ديون قديمة من قبل السيستم (زي متأخرات التأمينات) — مش محسوبة فوق</td><td class="n muted">${fmt(C.oldDebt)}</td></tr>`:''}</table></div>
   ${m.net>C.free?`<div class="alert warn" style="margin-top:8px"><span class="dot"></span><div>صافي ربح ${mName(k)} ${money(m.net)} أكبر من المتاح ${money(Math.max(0,C.free))}. يعني جزء من الربح لسه بضاعة أو فلوس عند العملاء أو مستني تسدد بيه الموردين. اسحب في حدود المتاح بس.</div></div>`:''}</div>`;
@@ -387,8 +388,8 @@ function safeSheet(){const C=cashCheck(null);const main=tre(MAIN_T);const mb=mai
  const sups=S.suppliers.map(s=>({s,bal:supLedger(s.id).bal})).filter(x=>x.bal>0.5).sort((a,b)=>b.bal-a.bal);
  const OLD='2026-01';const acs=S.accruals.filter(a=>a.m>=OLD&&a.amt-(a.paid||0)>0.5);const old=S.accruals.filter(a=>a.m<OLD&&a.amt-(a.paid||0)>0.5);
  const chs=(S.closedM||[]).map(k=>({k,v:charityDue(k)})).filter(x=>x.v>0.5);
- const pT=ps.reduce((s,x)=>s+x.bal,0),sT=sups.reduce((s,x)=>s+x.bal,0),aT=acs.reduce((s,a)=>s+a.amt-(a.paid||0),0),cT=chs.reduce((s,x)=>s+x.v,0);
- const all=mb+oth+C.cust;const rest=all-pT-sT-aT-cT;const cm=monthPL(curMonth());
+ const advT=C.adv||0;const pT=ps.reduce((s,x)=>s+x.bal,0),sT=sups.reduce((s,x)=>s+x.bal,0),aT=acs.reduce((s,a)=>s+a.amt-(a.paid||0),0),cT=chs.reduce((s,x)=>s+x.v,0);
+ const all=mb+oth+C.cust;const rest=all-pT-sT-aT-cT-advT;const cm=monthPL(curMonth());
  const btn=(a,attrs,t)=>`<button class="btn sm" data-a="${a}" ${attrs}>${t}</button>`;
  sheet(`<h2>الخزنة الرئيسية — الفلوس دي بتاعة مين؟</h2><p class="sub">رصيدها النهارده <b>${money(mb)}</b>. تحت هتلاقي كل اللي ليه حق في الفلوس، وزرار «تسوية» قدام كل بند: لما تدوسه البند بيتقفل والمبلغ بيخرج من الخزنة.</p>
  <div class="card" style="margin-top:10px"><h3>١. فلوس للشركاء (أرباح لسه ما اتصرفتش أو فلوس دفعوها عن المكان) ${ti('دي أرباح شهور اتقفلت. لما الشريك ياخد فلوسه دوس «استلم ربحه»: المبلغ بيخرج من الخزنة وبيتسجل صرف أرباح، مش مصروف على المصنع')}</h3>
@@ -402,7 +403,7 @@ function safeSheet(){const C=cashCheck(null);const main=tre(MAIN_T);const mb=mai
  <div class="card" style="margin-top:10px"><h3>٣. الحسبة</h3><div class="tbl-wrap" style="margin-top:6px"><table>
  <tr><td>الخزنة الرئيسية</td><td class="n">${fmt(mb)}</td></tr><tr><td>+ باقي الخزن (شغل ${mName(curMonth())})</td><td class="n">${fmt(oth)}</td></tr>${C.cust?`<tr><td>+ عهدة مع المناديب</td><td class="n">${fmt(C.cust)}</td></tr>`:''}
  <tr class="tot"><td>كل الكاش</td><td class="n">${fmt(all)}</td></tr>
- <tr><td>− أرباح شركاء لسه ما اتصرفتش</td><td class="n down">${fmt(pT)}</td></tr><tr><td>− للموردين</td><td class="n down">${fmt(sT)}</td></tr>${aT?`<tr><td>− مصروفات مستحقة</td><td class="n down">${fmt(aT)}</td></tr>`:''}${cT?`<tr><td>− لله</td><td class="n down">${fmt(cT)}</td></tr>`:''}
+ <tr><td>− أرباح شركاء لسه ما اتصرفتش</td><td class="n down">${fmt(pT)}</td></tr><tr><td>− للموردين</td><td class="n down">${fmt(sT)}</td></tr>${aT?`<tr><td>− مصروفات مستحقة</td><td class="n down">${fmt(aT)}</td></tr>`:''}${cT?`<tr><td>− لله</td><td class="n down">${fmt(cT)}</td></tr>`:''}${advT?`<tr><td>− عملاء دفعوا مقدم ولسه ما استلموش</td><td class="n down">${fmt(advT)}</td></tr>`:''}
  <tr class="tot"><td>${rest>=0?'فاضل بعد ما كل واحد ياخد حقه':'ناقص (الكاش أقل من اللي عليك)'}</td><td class="n ${rest>=0?'up':'down'}">${fmt(rest)}</td></tr></table></div>
  <p class="small muted" style="margin-top:6px">${rest>=0?`الفاضل ده بيتكوّن من شغل ${mName(curMonth())} اللي لسه ما اتقفلش، وبيتوزع لما تقفل الشهر.`:`معناه إن جزء من الأرباح المتعلقة لسه مش كاش: بضاعة في المخزن، أو فلوس عند العملاء (${money(C.recv)})، أو اتصرف على شغل ${mName(curMonth())}. ما تسحبش أرباح أكتر من الكاش اللي فاضل بعد المديونيات.`} ربح ${mName(curMonth())} التقديري لحد النهارده ${money(cm.net)}.</p></div>
  <div class="row" style="margin-top:10px"><button class="btn sec" data-a="treMoves" data-v="${MAIN_T}" data-raw="1">حركات الخزنة</button><button class="btn ghost" data-a="go" data-v="partners">سجل أرباح الشهور</button></div>`)}
