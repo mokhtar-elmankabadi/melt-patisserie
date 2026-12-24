@@ -191,3 +191,4 @@ details.acc>summary::-webkit-details-marker{display:none}
 .soon{font-size:10.5px;border:1px solid var(--line2);border-radius:6px;padding:0 5px;color:var(--dim)}
 .loading{display:grid;place-items:center;min-height:60vh;color:var(--muted)}
 .pad button.kb{background:var(--accent);color:#fff;transform:scale(.96)}
+.linkbtn{background:none;border:0;padding:2px 0;color:var(--accent,#8a5a3b);font:inherit;text-decoration:underline;cursor:pointer;text-align:start}
