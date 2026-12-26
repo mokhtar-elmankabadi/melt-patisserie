@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='4.7.1 · نقل المحفظة وسجل المطاعم والموردين والعمال';const APP_BATCH=3;
+const APP_VERSION='4.7.2 · سعر الموزع';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -493,7 +493,8 @@ A.perC=el=>{const k=el.dataset.k;TAB[k+'F']=val('pf-'+k);TAB[k+'T']=val('pt-'+k)
 // ================= FOOD COST =================
 const PLANS=[0.5,0.6,0.7,0.8];
 V.costing=()=>{if(!can('cost'))return head('الفود كوست والتسعير')+`<div class="lock">🔒 التكاليف مش ضمن صلاحياتك</div>`;
- const tb=tabs([['plans','نسب التكلفة','التكلفة ونسبتها من سعر البيع، ونسبة الربح، والسعر المقترح لكل نسبة تكلفة'],...(can('profit')?[['margin','التسعير بالهامش','اكتب هامش الربح نسبة أو مبلغ والسيستم يحسب السعر']]:[]),['semi','المكونات الأساسية','الكيك والجناش والموس: كمياتها وتكلفتها وتعديلها'],['items','تعديل الأصناف','مكونات كل منتج وكمياتها'],['prices','أسعار الخامات','تعديل سريع لأسعار الخامات والتغليف'],['mix','أثر أسعار الموردين']],'plans');
+ const tb=tabs([['plans','نسب التكلفة','التكلفة ونسبتها من سعر البيع، ونسبة الربح، والسعر المقترح لكل نسبة تكلفة'],...(can('profit')?[['margin','التسعير بالهامش','اكتب هامش الربح نسبة أو مبلغ والسيستم يحسب السعر']]:[]),['semi','المكونات الأساسية','الكيك والجناش والموس: كمياتها وتكلفتها وتعديلها'],['items','تعديل الأصناف','مكونات كل منتج وكمياتها'],['prices','أسعار الخامات','تعديل سريع لأسعار الخامات والتغليف'],['mix','أثر أسعار الموردين'],...(me().owner?[['dist','سعر الموزع','لو حد هياخد منك ويبيع لحسابه: تديله بكام، وهو يكسب كام، وإنت تكسب كام']]:[])],'plans');
+ if(tb.cur==='dist'&&me().owner)return head('الفود كوست والتسعير')+tb.html+distView();
  const base=TAB.costBase||'mat';const O=ohAuto();const rows=S.products.filter(p=>!pcost(p).missing&&p.price>0).map(p=>{const c=pcost(p);const full=pFull(p);const cost=base==='mat'?c.mat:full;return {p,c,full,cost,margin:p.price-cost,fc:cost/p.price}});
  let body='';
  if(tb.cur==='plans')body=rows.length?`${O.k?`<div class="card" style="margin-bottom:12px"><h2>من كل 100 جنيه مبيعات في ${mName(O.k)} ${ti('محسوبة تلقائي من أرقام آخر شهر فيه مبيعات. مش محتاج تكتب حاجة بإيدك')}</h2>
@@ -2164,6 +2165,30 @@ A.staffHistOne=el=>{const w=S.staff.find(x=>x.id===el.dataset.v);const it=[].con
  S.adjust.filter(x=>x.w===w.id).map(x=>({d:(x.m||'')+'-28',t:(x.kind==='bonus'?'مكافأة':x.kind==='ded'?'خصم':'تعديل')+' '+(x.m?mName(x.m):''),s:esc(x.note),v:x.amt,c:''})),
  S.att.filter(x=>x.w===w.id&&x.status==='absent').map(x=>({d:x.d,t:'غياب',s:'',v:null,c:''}))).sort((a,b)=>a.d<b.d?1:-1);
  sheet(`<button class="btn ghost sm" data-a="staffHist">↩︎ كل العمال</button><h2>${esc(w.name)}</h2><p class="sub">${esc(w.job||'')}${w.salary&&canSee('staff')?' · المرتب '+money(w.salary):''}</p><div class="list">${it.map(x=>`<div class="li"><div class="main"><div class="t">${x.t} · ${dShort(x.d.slice(0,10))}</div><div class="s">${x.s}</div></div>${x.v!=null?`<div class="e b">${fmt(x.v)}</div>`:''}</div>`).join('')||'<div class="empty">مفيش حركات</div>'}</div>`)};
+
+// ================= سعر الموزع (للمالك بس) =================
+function DS(){return TAB.dist||(TAB.dist={c:20,d:15,e:5,plus:5,sell:'plus',pick:'c'})}
+function distCalc(p){const D=DS();const full=pFull(p),my=p.price;const r=x=>Math.round(x);
+ const ms={c:{n:'تكلفتي + '+D.c+'%',price:r(full*(1+D.c/100))},d:{n:'خصم '+D.d+'% من سعري',price:r(my*(1-D.d/100))},e:{n:'أقل من سعري بـ '+D.e+' ج',price:r(my-D.e)}};
+ const sellAt=D.sell==='plus'?my+(+D.plus||0):my;
+ Object.values(ms).forEach(m=>{m.disc=my?(1-m.price/my):0;m.mine=m.price-full;m.minePct=m.price?m.mine/m.price:0;m.his=sellAt-m.price;m.hisPct=sellAt?m.his/sellAt:0});
+ return {p,full,my,sellAt,ms}}
+function distView(){const D=DS();const pr=S.products.filter(p=>p.active!==false&&p.price>0&&!pcost(p).missing);const miss=S.products.filter(p=>p.active!==false&&p.price>0&&pcost(p).missing);
+ const inp=(k,lbl,suf)=>`<div class="field"><label for="ds-${k}">${lbl}</label><div class="row" style="flex-wrap:nowrap;gap:6px;align-items:center"><input id="ds-${k}" type="number" value="${D[k]}" data-chg="distSet" data-k="${k}" style="max-width:90px"><span class="small muted">${suf}</span></div></div>`;
+ const pc=x=>`<span class="${x<0?'down':''}">${(x*100).toFixed(0)}%</span>`;
+ return `<div class="alert warn" style="margin-bottom:10px"><span class="dot"></span><div>الصفحة دي بتظهر لك إنت بس. التكلفة الكاملة = الخامات والتغليف + نصيب القطعة من العمالة والإيجار والكهربا وباقي المصاريف (${pct(ohAuto().pct)} من أرقام ${ohAuto().k?mName(ohAuto().k):'—'}).</div></div>
+ <div class="card"><h3>الإعدادات — غيّر أي رقم والجدول يتحسب لوحده</h3><div class="fgrid" style="margin-top:6px">${inp('c','① تكلفتي + نسبة ربح ليا','%')}${inp('d','② خصم من سعري','%')}${inp('e','③ أقل من سعري بمبلغ ثابت','ج في القطعة')}
+ <div class="field"><label for="ds-sell">الموزع هيبيع بـ</label><select id="ds-sell" data-chg="distSet" data-k="sell"><option value="mine" ${D.sell==='mine'?'selected':''}>نفس سعري</option><option value="plus" ${D.sell==='plus'?'selected':''}>سعري + مبلغ</option></select></div>${D.sell==='plus'?inp('plus','الزيادة على سعري','ج في القطعة'):''}</div></div>
+ <div class="card" style="margin-top:10px"><div class="tbl-wrap"><table><tr><th>الصنف</th><th>الطريقة</th><th class="n">يستلم بـ</th><th class="n">كأنه خصم</th><th class="n">ربحي في القطعة</th><th class="n">ربحه في القطعة</th></tr>
+ ${pr.map(p=>{const R=distCalc(p);return ['c','d','e'].map((k,i)=>{const m=R.ms[k];return `<tr${i===2?' style="border-bottom:2px solid var(--line)"':''}>${i===0?`<td rowspan="3"><b>${esc(p.name)}</b><div class="small muted">تكلفتي ${fmt(R.full,1)} · سعري ${fmt(R.my)} · هو يبيع بـ ${fmt(R.sellAt)}</div></td>`:''}<td class="small">${['①','②','③'][i]} ${m.n}</td><td class="n b">${fmt(m.price)}</td><td class="n">${pc(m.disc)}</td><td class="n">${fmt(m.mine,1)} <span class="small muted">(${pc(m.minePct)})</span></td><td class="n">${fmt(m.his,1)} <span class="small muted">(${pc(m.hisPct)})</span></td></tr>`}).join('')}).join('')}</table></div>
+ ${miss.length?`<p class="small muted" style="margin-top:6px">أصناف مالهاش مكونات لسه فمش محسوبة: ${miss.map(p=>esc(p.name)).join('، ')}</p>`:''}</div>
+ <div class="card" style="margin-top:10px"><h3>ملف للموزع</h3><p class="small muted">الملف ده فيه بس الصنف، وسعر استلامه، والسعر اللي يبيع بيه، وربحه. مفيهوش تكلفتك ولا ربحك.</p><div class="row" style="margin-top:6px"><select id="ds-pick" data-chg="distSet" data-k="pick"><option value="c" ${D.pick==='c'?'selected':''}>① تكلفتي + ${D.c}%</option><option value="d" ${D.pick==='d'?'selected':''}>② خصم ${D.d}%</option><option value="e" ${D.pick==='e'?'selected':''}>③ أقل بـ ${D.e} ج</option></select><button class="btn" data-a="distXlsx">تحميل Excel للموزع</button><button class="btn sec" data-a="distXlsxMe">Excel ليا بكل الأرقام</button></div></div>`}
+A.distSet=el=>{const D=DS();const k=el.dataset.k;D[k]=k==='sell'||k==='pick'?el.value:(+el.value||0);render()};
+A.distXlsx=async()=>{if(!me().owner)return;const X=await loadXLSX();const D=DS();const pr=S.products.filter(p=>p.active!==false&&p.price>0&&!pcost(p).missing);const rows=[['الصنف','سعر الاستلام (للقطعة)','سعر البيع المقترح','ربحك في القطعة','نسبة ربحك']].concat(pr.map(p=>{const R=distCalc(p);const m=R.ms[D.pick];return [p.name,m.price,Math.round(R.sellAt),Math.round(m.his*10)/10,Math.round(m.hisPct*1000)/10+'%']}));
+ const wb=X.utils.book_new();const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:28},{wch:18},{wch:18},{wch:16},{wch:12}];ws['!views']=[{RTL:true}];X.utils.book_append_sheet(wb,ws,'أسعار الموزع');X.writeFile(wb,'أسعار '+(S.settings.name||'MELT')+' للموزعين.xlsx')};
+A.distXlsxMe=async()=>{if(!me().owner)return;const X=await loadXLSX();const pr=S.products.filter(p=>p.active!==false&&p.price>0&&!pcost(p).missing);const rows=[['الصنف','تكلفتي الكاملة','سعري','الطريقة','يستلم بـ','كأنه خصم %','ربحي في القطعة','ربحي %','هيبيع بـ','ربحه في القطعة','ربحه %']];
+ pr.forEach(p=>{const R=distCalc(p);['c','d','e'].forEach(k=>{const m=R.ms[k];rows.push([p.name,Math.round(R.full*10)/10,R.my,m.n,m.price,Math.round(m.disc*1000)/10,Math.round(m.mine*10)/10,Math.round(m.minePct*1000)/10,Math.round(R.sellAt),Math.round(m.his*10)/10,Math.round(m.hisPct*1000)/10])})});
+ const wb=X.utils.book_new();const ws=X.utils.aoa_to_sheet(rows);ws['!views']=[{RTL:true}];X.utils.book_append_sheet(wb,ws,'مقارنة طرق التسعير');X.writeFile(wb,'تسعير الموزع — مقارنة.xlsx')};
 // ================= IMPORT / EXPORT (Excel) =================
 let _xlsxP=null;
 function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);if(_xlsxP)return _xlsxP;_xlsxP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>res(window.XLSX);s.onerror=()=>{_xlsxP=null;rej(new Error('مقدرتش أحمّل مكتبة Excel، اتأكد من النت'))};document.head.appendChild(s)});return _xlsxP}
