@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='4.7.0 · البحث والمديونية في الفاتورة';const APP_BATCH=3;
+const APP_VERSION='4.7.1 · نقل المحفظة وسجل المطاعم والموردين والعمال';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -49,7 +49,7 @@ async function loadAll(){
  S.brands=brands.map(b=>({id:b.id,name:b.name,tagline:b.tagline||'',use:b.use_for||'',logo:b.logo_url||'',c:b.colors||{}}));
  if(!S.brands.length)S.brands=[{id:'melt',name:'MELT Patisserie',tagline:'',use:'',logo:'logo-melt.png',c:{}}];
  S.treasuries=treas.map(t=>({id:t.id,holder:t.holder,method:t.method,bal:N(t.balance),opening:N(t.opening)}));
- S.cashLog=cash.map(c=>({d:c.d,t:c.treasury_id,amt:N(c.amount),note:c.note,by:(S.users.find(u=>u.id===c.user_id)||{}).name||''}));
+ S.cashLog=cash.map(c=>({id:c.id,ref:c.ref_type,refId:c.ref_id,d:c.d,t:c.treasury_id,amt:N(c.amount),note:c.note,by:(S.users.find(u=>u.id===c.user_id)||{}).name||''}));
  S.suppliers=sups.map(s=>({id:s.id,name:s.name,phone:s.phone||'',terms:s.terms||'كاش',days:s.days||0,opening:N(s.opening_balance),info:s.info||{}}));
  const cm=Object.fromEntries(costs.map(c=>[c.material_id,c]));
  S.materials=mats.filter(m=>m.active!==false).map(m=>{const c=cm[m.id]||{};return {id:m.id,name:m.name,cat:m.cat,base:m.base,pu:m.pu,size:N(m.size)||1,pw:N(m.pw),units:Array.isArray(m.units)?m.units.filter(u=>u&&u.n&&+u.s>0).map(u=>({n:u.n,s:+u.s})):[],stock:N(m.stock),min:N(m.min_stock),avg:N(c.avg_cost),
@@ -69,7 +69,7 @@ async function loadAll(){
  S.couriers=cours.map(c=>({id:c.id,name:c.name,kind:c.kind,phone:c.phone||'',salary:N(c.salary),comm:N(c.comm),commOn:c.comm_on,perOrder:N(c.per_order),userId:c.user_id,active:c.active!==false}));
  S.orders=ords.map(o=>({id:o.id,delivery:o.delivery||'courier',collectBy:o.collect_by||'',outAt:o.out_at,brand:o.brand,no:o.no,inv:o.inv_no,cu:o.cu,date:o.d,due:o.due||'',status:o.status,courier:o.courier_id,fee:N(o.fee),feeOn:o.fee_on,discType:o.disc_type,discVal:N(o.disc_val),extras:o.extras||[],notes:o.notes||'',approvalReason:o.approval_reason||'',approvedBy:o.approved_by||'',
   sub:N(o.sub),custDisc:N(o.cust_disc),discAmt:N(o.disc_amt),odisc:N(o.odisc),extrasTotal:N(o.extras_total),feeCharged:N(o.fee_charged),total:N(o.total),cost:N(o.cost),stockOut:o.stock_out,
-  lines:olines.filter(l=>l.order_id===o.id).map(l=>({pid:l.product_id,q:N(l.qty),price:N(l.price),cost:N(l.cost)}))}));
+  lines:olines.filter(l=>l.order_id===o.id).map(l=>({pid:l.product_id,q:N(l.qty),price:N(l.price),cost:N(l.cost)}))}));S.orders.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.no-b.no);
  S.payments=pays.map(p=>({id:p.id,d:p.d,cu:p.cu,order:p.order_id,amt:N(p.amount),t:p.treasury_id,courier:p.courier_id,by:(S.users.find(u=>u.id===p.user_id)||{}).name||''}));
  S.custody=cust.map(c=>({id:c.id,d:c.d,courier:c.courier_id,amt:N(c.amount),note:c.note||'',ref:c.ref_type,refId:c.ref_id,at:c.created_at}));
  S.fees=fees.map(f=>({courier:f.courier_id,order:f.order_id,amt:N(f.amount),settled:f.settled,d:f.d}));
