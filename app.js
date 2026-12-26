@@ -2,7 +2,7 @@
 // ================= CONFIG =================
 const SB_URL='https://puhpfyuvpmxzzigbssqv.supabase.co';
 const SB_KEY='sb_publishable_HvzQOXqGOp11jgTTBBPb0w_1Tem0xqN';
-const APP_VERSION='4.6.2 · تفاصيل فاتورة الشراء من كشف المورد';const APP_BATCH=3;
+const APP_VERSION='4.7.0 · البحث والمديونية في الفاتورة';const APP_BATCH=3;
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 
 // ================= UTILS =================
@@ -236,6 +236,7 @@ function shell(){const bd=badges();const groups=[...new Set(SCREENS.map(s=>s.g))
   <button class="icon-btn menu-btn" data-a="drawer" aria-label="القائمة">${svg('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button>
   <div class="crumb">${esc(S.settings.name||'MELT')} / <b>${cur.t}</b></div>
   <button class="chip-btn" data-a="userMenu"${tip('حسابك: قفل، تغيير الرمز السري، خروج')}><span class="dot"></span>${esc(me().name)} · ${esc(me().role||'')}</button>
+  <button class="icon-btn" data-a="gSearch" aria-label="بحث في كل السيستم"${tip('بحث: فاتورة، عميل، مورد، صنف، مصروف')}>${svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}</button>
   <button class="icon-btn" data-a="theme" aria-label="الوضع الفاتح أو الداكن"${tip('تبديل الوضع الفاتح والداكن')}>${svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>')}</button>
  </div></header><main id="view"></main></div></div>`;
 }
@@ -255,7 +256,7 @@ function render(){
  if(!S.ready||LOCKED)return;recalc();shell();const el=document.getElementById('view');hideTip();
  if(!canSee(VIEW)){el.innerHTML=head((SCREENS.find(s=>s.id===VIEW)||{}).t||'')+`<div class="lock">🔒 الشاشة دي مش ضمن صلاحيات ${esc(me().name)}. المالك يقدر يفتحها من «المستخدمين والصلاحيات».</div>`;return}
  const sc=SCREENS.find(s=>s.id===VIEW);if(!V[VIEW]||(sc&&sc.b>APP_BATCH)){VIEW='home'}
- el.innerHTML=V[VIEW]();applyGloss(el);
+ el.innerHTML=V[VIEW]();applyGloss(el);try{pageFilter(el)}catch(e){}
 }
 function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 function sheet(html){closeSheet();const s=document.createElement('div');s.className='scrim';s.id='scrim';s.innerHTML=`<div class="sheet" role="dialog"><div class="grab"></div>${html}</div>`;
@@ -839,7 +840,7 @@ A.invoice=el=>{const o=ordr(el.dataset.v);const t=oTotals(o);const c=cust(o.cu);
   <table style="margin-top:6px"><tr><th>الصنف</th><th class="n">الكمية</th><th class="n">الكراتين</th><th class="n">سعر الوحدة</th><th class="n">الإجمالي</th></tr>
   ${o.lines.map(l=>{const p=prod(l.pid)||{};return `<tr><td>${esc(p.name||'')} <span class="muted">${esc(p.en||'')}</span></td><td class="n">${fmt(l.q)}</td><td class="n">${p.cat==='cake'||p.ppc<=1?'—':Math.ceil(l.q/p.ppc)}</td><td class="n">${fmt(l.price)}</td><td class="n">${fmt(l.q*l.price)}</td></tr>`}).join('')}
   <tr><td colspan="4">إجمالي الأصناف</td><td class="n">${fmt(t.sub)}</td></tr>${t.disc?`<tr><td colspan="4">خصم ${o.custDisc}%</td><td class="n">-${fmt(t.disc)}</td></tr>`:''}${t.odisc?`<tr><td colspan="4">خصم خاص</td><td class="n">-${fmt(t.odisc)}</td></tr>`:''}${o.extras.map(e=>`<tr><td colspan="4">${esc(e.label||'مصاريف إضافية')}</td><td class="n">${fmt(e.amt)}</td></tr>`).join('')}${t.fee?`<tr><td colspan="4">مصاريف توصيل</td><td class="n">${fmt(t.fee)}</td></tr>`:''}
-  <tr class="tot"><td colspan="4">المطلوب سداده</td><td class="n">${fmt(t.total)} ج</td></tr>${t.paid?`<tr><td colspan="4">مدفوع</td><td class="n">${fmt(t.paid)}</td></tr><tr><td colspan="4">المتبقي</td><td class="n">${fmt(t.rem)}</td></tr>`:''}</table>
+  <tr class="tot"><td colspan="4">المطلوب سداده</td><td class="n">${fmt(t.total)} ج</td></tr>${t.paid?`<tr><td colspan="4">مدفوع</td><td class="n">${fmt(t.paid)}</td></tr><tr><td colspan="4">المتبقي</td><td class="n">${fmt(t.rem)}</td></tr>`:''}</table>${prevDueHTML(o)}
   <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e8dcd5;font-size:12px;line-height:1.9;color:#5b4a40"><div>🕓 ${esc(st.hoursText||'')}</div><div>⏳ ${esc(st.leadText||'')}</div><div>📱 ${esc(st.confirmText||'')} أرقام التواصل: <b style="direction:ltr;unicode-bidi:embed">${esc(st.phones||'')}</b></div><div class="muted">${esc(st.invoiceNote||'')}</div></div></div></div>`)};
 const custInvName=c=>(c&&c.info&&c.info.invName)||(c&&c.name)||'';
 const invFileName=o=>('فاتورة '+custInvName(cust(o.cu))+' '+o.date).replace(/[\\/:*?"<>|]/g,'-')+'.pdf';
@@ -1066,6 +1067,16 @@ const _ordViewPre=A.openOrder;A.openOrder=el=>{_ordViewPre(el);const o=ordr(el.d
 const _homePre=V.home;V.home=()=>{let h=_homePre();const L=prepaidOrders();if(!L.length||!canSee('orders'))return h;
  const card=`<div class="card" style="margin-bottom:12px"><h3>💰 مدفوع مقدم ولسه ما اتسلمش (${L.length}) ${ti('الفلوس دخلت الخزنة بس البضاعة لسه ما اتسلمتش. مش محسوبة مبيعات لحد ما تتسلم')}</h3><div class="list" style="margin-top:6px">${L.map(o=>`<div class="li click" data-a="openOrder" data-v="${o.id}"><div class="main"><div class="t">${esc(o.inv)} · ${esc((cust(o.cu)||{}).name||'')}</div><div class="s">${o.due?'التسليم '+dShort(o.due):'من غير ميعاد'}${o.due&&o.due.slice(0,10)<today()?' · <span class="down">الميعاد عدّى</span>':''}</div></div><div class="e"><div class="b">${money(prepaidOf(o))}</div><span class="pill">من ${money(o.total)}</span></div></div>`).join('')}</div></div>`;
  const i=h.indexOf('<div class="card');return i>=0?h.slice(0,i)+card+h.slice(i):card+h};
+
+// الفواتير القديمة اللي لسه عليه — تظهر تحت الفاتورة
+function prevDue(o){const L=custLedger(o.cu);const prev=S.orders.filter(x=>x.cu===o.cu&&x.id!==o.id&&billable(x)&&oTotals(x).rem>0.5).sort((a,b)=>a.date<b.date?-1:a.no-b.no).map(x=>({o:x,rem:oTotals(x).rem}));
+ const cur=oTotals(o).rem;const sumPrev=prev.reduce((a,x)=>a+x.rem,0);const billedRem=sumPrev+(billable(o)?cur:0);const other=L.bal-billedRem;
+ return {prev,sumPrev,other:Math.abs(other)>0.5?other:0,cur,total:cur+sumPrev+(Math.abs(other)>0.5?other:0)}}
+function prevDueHTML(o){const P=prevDue(o);if(!P.prev.length&&!P.other)return '';
+ return `<div style="margin-top:14px;border:1px solid var(--mk-line);border-radius:10px;padding:10px 12px;background:var(--mk-bg2)"><div style="font-family:'El Messiri',serif;font-size:15px;color:var(--mk-ink);margin-bottom:6px">فواتير سابقة لسه ما اتسددتش</div>
+ <table><tr><th>الفاتورة</th><th>التاريخ</th><th class="n">الباقي منها</th></tr>${P.prev.map(x=>`<tr><td>${esc(x.o.inv)}</td><td>${x.o.date}</td><td class="n">${fmt(x.rem)}</td></tr>`).join('')}
+ ${P.other?`<tr><td colspan="2">${P.other>0?'رصيد سابق على الحساب':'مدفوع مقدم / رصيد لكم'}</td><td class="n">${fmt(P.other)}</td></tr>`:''}
+ <tr><td colspan="2">الفاتورة دي</td><td class="n">${fmt(P.cur)}</td></tr><tr class="tot"><td colspan="2">إجمالي المديونية المطلوبة</td><td class="n">${fmt(P.total)} ج</td></tr></table></div>`}
 // ================= BATCH 3: MONEY & PEOPLE =================
 const uid=p=>(p||'x')+Math.random().toString(36).slice(2,9);
 const curMonth=()=>today().slice(0,7);
@@ -2111,6 +2122,25 @@ A.settleAllGo=async el=>{if(_busy)return;const h=el.dataset.v;const to=val('st-t
  pos.forEach(p=>{if(p.b>0.005)ops.push([p.id,to,p.b])});if(!ops.length){toast('مفيش حاجة تتحول');return}
  if(!confirm('هيتعمل '+ops.length+' تحويل، والصافي '+money(ops.filter(o=>o[1]===to).reduce((s,o)=>s+o[2],0))+' هيروح لـ'+tName(to)+'. تمام؟'))return;
  _busy=true;try{for(const [a,b,v] of ops)await rpc('transfer_cash',{p_from:a,p_to:b,p_amount:+v.toFixed(2),p_note:'تسوية عامة '+h+': '+tName(a)+' ← '+tName(b)});closeSheet();await refresh();toast('خلصت تسوية '+h)}finally{_busy=false}};
+
+// ================= البحث =================
+const normAr=x=>String(x||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ًٌٍَُِّْـ]/g,'').replace(/\s+/g,' ').trim();
+let PF_Q={};
+function pageFilter(el){const items=el.querySelectorAll('.li, table tr');const rows=[...items].filter(x=>!x.querySelector('th')&&!x.classList.contains('tot'));if(rows.length<6)return;
+ const h=el.querySelector('.page-head, h1')||el.firstElementChild;const box=document.createElement('div');box.className='field pfilter';box.style.cssText='margin:0 0 10px;max-width:420px';
+ box.innerHTML=`<input type="search" id="pf-q" placeholder="🔍 دوّر في الصفحة دي (اسم، رقم فاتورة، مبلغ...)" aria-label="بحث في الصفحة" value="${esc(PF_Q[VIEW]||'')}">`;
+ if(h&&h.parentNode===el)h.after(box);else el.prepend(box);const inp=box.querySelector('input');const run=()=>{const q=normAr(inp.value);PF_Q[VIEW]=inp.value;rows.forEach(r=>{r.style.display=!q||normAr(r.textContent).includes(q)?'':'none'})};inp.addEventListener('input',run);if(inp.value)run()}
+A.gSearch=()=>{sheet(`<h2>بحث في كل السيستم</h2><div class="field"><input id="gs-q" type="search" placeholder="رقم فاتورة، اسم عميل أو مورد، صنف، خامة، مصروف..." data-live="gsRun" autofocus></div><div id="gs-r" style="margin-top:8px"><p class="small muted">اكتب حرفين على الأقل</p></div>`);setTimeout(()=>{const i=document.getElementById('gs-q');if(i)i.focus()},50)};
+A.gsRun=el=>{const q=normAr(el.value);const box=document.getElementById('gs-r');if(q.length<2){box.innerHTML='<p class="small muted">اكتب حرفين على الأقل</p>';return}
+ const has=x=>normAr(x).includes(q);const G=[];const li=(a,v,t,s,e)=>`<div class="li click" data-a="${a}" data-v="${v}"><div class="main"><div class="t">${t}</div><div class="s">${s||''}</div></div>${e?`<div class="e b">${e}</div>`:''}</div>`;
+ if(canSee('orders')){const r=S.orders.filter(o=>has(o.inv)||has((cust(o.cu)||{}).name)||has(o.notes)||has(String(Math.round(o.total)))).sort((a,b)=>b.no-a.no).slice(0,30);if(r.length)G.push(['فواتير البيع',r.map(o=>li('openOrder',o.id,esc(o.inv)+' · '+esc((cust(o.cu)||{}).name||''),dShort(o.date)+' · '+(ST[o.status]||{t:o.status}).t,money(o.total))).join('')])}
+ if(canSee('customers')){const r=S.customers.filter(c=>has(c.name)||has(c.phone)||has(c.invName)).slice(0,20);if(r.length)G.push(['العملاء',r.map(c=>li('custDetail',c.id,esc(c.name),esc(c.phone||''),money(custLedger(c.id).bal))).join('')])}
+ if(canSee('suppliers')){const r=S.suppliers.filter(x=>has(x.name)||has(x.phone)).slice(0,20);if(r.length)G.push(['الموردين',r.map(x=>li('supDetail',x.id,esc(x.name),esc(x.phone||''),money(supLedger(x.id).bal))).join('')]);
+  const pr=S.purchases.filter(p=>has('#'+p.no)||has(String(p.no))||has((sup(p.s)||{}).name)||p.lines.some(l=>has((mat(l.mid)||{}).name))||has(p.notes)).sort((a,b)=>b.no-a.no).slice(0,30);if(pr.length)G.push(['فواتير الشراء',pr.map(p=>li('purDetail',p.id,'#'+p.no+' · '+esc((sup(p.s)||{}).name||''),dShort(p.d)+' · '+esc(p.lines.map(l=>(mat(l.mid)||{}).name).filter(Boolean).slice(0,3).join('، ')),money(purTotal(p)))).join('')])}
+ if(canSee('products')){const r=S.products.filter(p=>has(p.name)||has(p.en)).slice(0,20);if(r.length)G.push(['المنتجات',r.map(p=>li('prodDetail',p.id,esc(p.name),esc(p.en||''),money(p.price))).join('')])}
+ if(canSee('materials')){const r=S.materials.filter(m=>has(m.name)).slice(0,20);if(r.length)G.push(['الخامات',r.map(m=>li('matDetail',m.id,esc(m.name),'في المخزن '+fmt(m.stock/(m.size||1),2)+' '+esc(m.pu||''),'')).join('')])}
+ if(canSee('expenses')){const r=(S.expenses||[]).filter(e=>has(e.cat)||has(e.note)||has(String(Math.round(e.amt)))).sort((a,b)=>a.d<b.d?1:-1).slice(0,30);if(r.length)G.push(['المصروفات',r.map(e=>`<div class="li"><div class="main"><div class="t">${esc(e.cat)}${e.note?' — '+esc(e.note):''}</div><div class="s">${dShort(e.d)} · ${esc(tName(e.t))}</div></div><div class="e b">${money(e.amt)}</div></div>`).join('')])}
+ box.innerHTML=G.length?G.map(([t,h])=>`<h3 style="margin-top:10px">${t}</h3><div class="list">${h}</div>`).join(''):'<div class="empty">مفيش نتايج</div>'};
 // ================= IMPORT / EXPORT (Excel) =================
 let _xlsxP=null;
 function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);if(_xlsxP)return _xlsxP;_xlsxP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>res(window.XLSX);s.onerror=()=>{_xlsxP=null;rej(new Error('مقدرتش أحمّل مكتبة Excel، اتأكد من النت'))};document.head.appendChild(s)});return _xlsxP}

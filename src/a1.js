@@ -76,6 +76,7 @@ function shell(){const bd=badges();const groups=[...new Set(SCREENS.map(s=>s.g))
   <button class="icon-btn menu-btn" data-a="drawer" aria-label="القائمة">${svg('<path d="M4 7h16M4 12h16M4 17h16"/>')}</button>
   <div class="crumb">${esc(S.settings.name||'MELT')} / <b>${cur.t}</b></div>
   <button class="chip-btn" data-a="userMenu"${tip('حسابك: قفل، تغيير الرمز السري، خروج')}><span class="dot"></span>${esc(me().name)} · ${esc(me().role||'')}</button>
+  <button class="icon-btn" data-a="gSearch" aria-label="بحث في كل السيستم"${tip('بحث: فاتورة، عميل، مورد، صنف، مصروف')}>${svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}</button>
   <button class="icon-btn" data-a="theme" aria-label="الوضع الفاتح أو الداكن"${tip('تبديل الوضع الفاتح والداكن')}>${svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>')}</button>
  </div></header><main id="view"></main></div></div>`;
 }
@@ -95,7 +96,7 @@ function render(){
  if(!S.ready||LOCKED)return;recalc();shell();const el=document.getElementById('view');hideTip();
  if(!canSee(VIEW)){el.innerHTML=head((SCREENS.find(s=>s.id===VIEW)||{}).t||'')+`<div class="lock">🔒 الشاشة دي مش ضمن صلاحيات ${esc(me().name)}. المالك يقدر يفتحها من «المستخدمين والصلاحيات».</div>`;return}
  const sc=SCREENS.find(s=>s.id===VIEW);if(!V[VIEW]||(sc&&sc.b>APP_BATCH)){VIEW='home'}
- el.innerHTML=V[VIEW]();applyGloss(el);
+ el.innerHTML=V[VIEW]();applyGloss(el);try{pageFilter(el)}catch(e){}
 }
 function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 function sheet(html){closeSheet();const s=document.createElement('div');s.className='scrim';s.id='scrim';s.innerHTML=`<div class="sheet" role="dialog"><div class="grab"></div>${html}</div>`;

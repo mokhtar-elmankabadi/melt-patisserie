@@ -108,7 +108,7 @@ A.invoice=el=>{const o=ordr(el.dataset.v);const t=oTotals(o);const c=cust(o.cu);
   <table style="margin-top:6px"><tr><th>الصنف</th><th class="n">الكمية</th><th class="n">الكراتين</th><th class="n">سعر الوحدة</th><th class="n">الإجمالي</th></tr>
   ${o.lines.map(l=>{const p=prod(l.pid)||{};return `<tr><td>${esc(p.name||'')} <span class="muted">${esc(p.en||'')}</span></td><td class="n">${fmt(l.q)}</td><td class="n">${p.cat==='cake'||p.ppc<=1?'—':Math.ceil(l.q/p.ppc)}</td><td class="n">${fmt(l.price)}</td><td class="n">${fmt(l.q*l.price)}</td></tr>`}).join('')}
   <tr><td colspan="4">إجمالي الأصناف</td><td class="n">${fmt(t.sub)}</td></tr>${t.disc?`<tr><td colspan="4">خصم ${o.custDisc}%</td><td class="n">-${fmt(t.disc)}</td></tr>`:''}${t.odisc?`<tr><td colspan="4">خصم خاص</td><td class="n">-${fmt(t.odisc)}</td></tr>`:''}${o.extras.map(e=>`<tr><td colspan="4">${esc(e.label||'مصاريف إضافية')}</td><td class="n">${fmt(e.amt)}</td></tr>`).join('')}${t.fee?`<tr><td colspan="4">مصاريف توصيل</td><td class="n">${fmt(t.fee)}</td></tr>`:''}
-  <tr class="tot"><td colspan="4">المطلوب سداده</td><td class="n">${fmt(t.total)} ج</td></tr>${t.paid?`<tr><td colspan="4">مدفوع</td><td class="n">${fmt(t.paid)}</td></tr><tr><td colspan="4">المتبقي</td><td class="n">${fmt(t.rem)}</td></tr>`:''}</table>
+  <tr class="tot"><td colspan="4">المطلوب سداده</td><td class="n">${fmt(t.total)} ج</td></tr>${t.paid?`<tr><td colspan="4">مدفوع</td><td class="n">${fmt(t.paid)}</td></tr><tr><td colspan="4">المتبقي</td><td class="n">${fmt(t.rem)}</td></tr>`:''}</table>${prevDueHTML(o)}
   <div style="margin-top:16px;padding-top:12px;border-top:1px solid #e8dcd5;font-size:12px;line-height:1.9;color:#5b4a40"><div>🕓 ${esc(st.hoursText||'')}</div><div>⏳ ${esc(st.leadText||'')}</div><div>📱 ${esc(st.confirmText||'')} أرقام التواصل: <b style="direction:ltr;unicode-bidi:embed">${esc(st.phones||'')}</b></div><div class="muted">${esc(st.invoiceNote||'')}</div></div></div></div>`)};
 const custInvName=c=>(c&&c.info&&c.info.invName)||(c&&c.name)||'';
 const invFileName=o=>('فاتورة '+custInvName(cust(o.cu))+' '+o.date).replace(/[\\/:*?"<>|]/g,'-')+'.pdf';
@@ -335,3 +335,13 @@ const _ordViewPre=A.openOrder;A.openOrder=el=>{_ordViewPre(el);const o=ordr(el.d
 const _homePre=V.home;V.home=()=>{let h=_homePre();const L=prepaidOrders();if(!L.length||!canSee('orders'))return h;
  const card=`<div class="card" style="margin-bottom:12px"><h3>💰 مدفوع مقدم ولسه ما اتسلمش (${L.length}) ${ti('الفلوس دخلت الخزنة بس البضاعة لسه ما اتسلمتش. مش محسوبة مبيعات لحد ما تتسلم')}</h3><div class="list" style="margin-top:6px">${L.map(o=>`<div class="li click" data-a="openOrder" data-v="${o.id}"><div class="main"><div class="t">${esc(o.inv)} · ${esc((cust(o.cu)||{}).name||'')}</div><div class="s">${o.due?'التسليم '+dShort(o.due):'من غير ميعاد'}${o.due&&o.due.slice(0,10)<today()?' · <span class="down">الميعاد عدّى</span>':''}</div></div><div class="e"><div class="b">${money(prepaidOf(o))}</div><span class="pill">من ${money(o.total)}</span></div></div>`).join('')}</div></div>`;
  const i=h.indexOf('<div class="card');return i>=0?h.slice(0,i)+card+h.slice(i):card+h};
+
+// الفواتير القديمة اللي لسه عليه — تظهر تحت الفاتورة
+function prevDue(o){const L=custLedger(o.cu);const prev=S.orders.filter(x=>x.cu===o.cu&&x.id!==o.id&&billable(x)&&oTotals(x).rem>0.5).sort((a,b)=>a.date<b.date?-1:a.no-b.no).map(x=>({o:x,rem:oTotals(x).rem}));
+ const cur=oTotals(o).rem;const sumPrev=prev.reduce((a,x)=>a+x.rem,0);const billedRem=sumPrev+(billable(o)?cur:0);const other=L.bal-billedRem;
+ return {prev,sumPrev,other:Math.abs(other)>0.5?other:0,cur,total:cur+sumPrev+(Math.abs(other)>0.5?other:0)}}
+function prevDueHTML(o){const P=prevDue(o);if(!P.prev.length&&!P.other)return '';
+ return `<div style="margin-top:14px;border:1px solid var(--mk-line);border-radius:10px;padding:10px 12px;background:var(--mk-bg2)"><div style="font-family:'El Messiri',serif;font-size:15px;color:var(--mk-ink);margin-bottom:6px">فواتير سابقة لسه ما اتسددتش</div>
+ <table><tr><th>الفاتورة</th><th>التاريخ</th><th class="n">الباقي منها</th></tr>${P.prev.map(x=>`<tr><td>${esc(x.o.inv)}</td><td>${x.o.date}</td><td class="n">${fmt(x.rem)}</td></tr>`).join('')}
+ ${P.other?`<tr><td colspan="2">${P.other>0?'رصيد سابق على الحساب':'مدفوع مقدم / رصيد لكم'}</td><td class="n">${fmt(P.other)}</td></tr>`:''}
+ <tr><td colspan="2">الفاتورة دي</td><td class="n">${fmt(P.cur)}</td></tr><tr class="tot"><td colspan="2">إجمالي المديونية المطلوبة</td><td class="n">${fmt(P.total)} ج</td></tr></table></div>`}
