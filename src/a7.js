@@ -541,3 +541,25 @@ async function distPdfMake(rows,toName){const brand=(S.brands&&S.brands[0]&&S.br
 function distRowsFrom(pick){return S.products.filter(p=>p.active!==false&&p.price>0&&!(pick==='c'&&pcost(p).missing)).map(p=>{const R=distCalc(p);return {n:p.name,u:(p.menu&&p.menu.unit)||'',buy:R.ms[pick].price,sell:Math.round(R.sellAt)}})}
 A.distPdf=()=>{if(!me().owner)return;distPdfMake(distRowsFrom(DS().pick),'')};
 A.distPdfCust=el=>{const c=cust(el.dataset.v);if(!c||!isDist(c))return;const rows=S.products.filter(p=>c.special[p.id]).map(p=>({n:p.name,u:(p.menu&&p.menu.unit)||'',buy:+c.special[p.id],sell:distSellPrice(c,p.id)}));distPdfMake(rows,c.name)};
+
+// ================= تعديل أسعار المنيو =================
+function ME(){return TAB.me||(TAB.me={t:25,np:{}})}
+function meSug(p,t){const O=ohAuto();const c=pcost(p);if(c.missing)return null;const d=1-O.pct-t/100;return d>0.02?c.mat/d:null}
+function meNet(p,P){const O=ohAuto();const c=pcost(p);if(c.missing||!P)return null;return (P-c.mat-P*O.pct)/P}
+function menuEditView(){const M=ME();const O=ohAuto();const pr=S.products.filter(p=>p.active!==false).sort((a,b)=>a.brand===b.brand?(a.cat<b.cat?1:a.cat>b.cat?-1:a.name.localeCompare(b.name,'ar')):a.brand<b.brand?-1:1);
+ const np=x=>M.np[x.id]!=null&&M.np[x.id]!==''?+M.np[x.id]:null;const chg=pr.filter(p=>np(p)!=null&&np(p)!==p.price);
+ const nc=v=>v==null?'—':`<span class="${v<0?'down':v<0.1?'':'up'}">${(v*100).toFixed(0)}%</span>`;
+ return `<div class="card"><h3>تيست: لو عايز ربح صافي كام % بعد كل حاجة؟ ${ti('الربح الصافي بعد الخامات والتغليف والعمالة والإيجار والكهربا وباقي المصاريف. المصاريف محسوبة '+pct(O.pct)+' من سعر البيع من أرقام '+(O.k?mName(O.k):'آخر شهر'))}</h3>
+ <div class="row" style="gap:8px;align-items:center;margin-top:6px"><input id="me-t" type="number" value="${M.t}" data-chg="meSet" style="max-width:90px"><span>%</span><button class="btn sec sm" data-a="meAll">حط السعر المقترح لكل الأصناف</button><button class="btn ghost sm" data-a="meClear">امسح اللي كتبته</button></div>
+ <p class="small muted" style="margin-top:6px">السعر المقترح بيتغير مع النسبة. السعر الجديد إنت اللي بتكتبه (أو تدوس «خده» جنب الصنف). المنيو مش هيتغير غير لما تدوس «تأكيد» تحت.</p></div>
+ <div class="card" style="margin-top:10px"><div class="tbl-wrap"><table><tr><th>الصنف</th><th class="n">السعر دلوقتي</th><th class="n">التكلفة الكاملة</th><th class="n">صافي دلوقتي</th><th class="n">المقترح لـ ${M.t}%</th><th class="n">السعر الجديد</th><th class="n">صافي بالجديد</th></tr>
+ ${pr.map(p=>{const sg=meSug(p,M.t);const n=np(p);const full=pcost(p).missing?null:pFull(p);return `<tr${n!=null&&n!==p.price?' style="background:var(--surface2)"':''}><td>${esc(p.name)}${pcost(p).missing?'<div class="small muted">مالوش مكونات</div>':''}</td><td class="n">${fmt(p.price)}</td><td class="n">${full==null?'—':fmt(full,1)}</td><td class="n">${nc(meNet(p,p.price))}</td><td class="n">${sg==null?'—':`${fmt(Math.ceil(sg))} <button class="linkbtn" data-a="meTake" data-v="${p.id}" data-p="${Math.ceil(sg)}">خده</button>`}</td><td class="n"><input type="number" inputmode="decimal" style="width:80px" id="me-${p.id}" data-chg="mePrice" data-v="${p.id}" value="${n!=null?n:''}" placeholder="${fmt(p.price)}"></td><td class="n">${n!=null?nc(meNet(p,n)):''}</td></tr>`}).join('')}</table></div></div>
+ <div class="card" style="margin-top:10px"><div class="between"><span>${chg.length?`هيتغير سعر <b>${chg.length}</b> صنف`:'لسه ما غيرتش أي سعر'}</span><button class="btn" data-a="meSave" ${chg.length?'':'disabled'}>✓ تأكيد — عدّل أسعار المنيو</button></div></div>`}
+A.meSet=el=>{ME().t=+el.value||0;render()};
+A.mePrice=el=>{const M=ME();M.np[el.dataset.v]=el.value===''?null:+el.value;render()};
+A.meTake=el=>{ME().np[el.dataset.v]=+el.dataset.p;render()};
+A.meAll=()=>{const M=ME();S.products.filter(p=>p.active!==false).forEach(p=>{const sg=meSug(p,M.t);if(sg!=null)M.np[p.id]=Math.ceil(sg)});render()};
+A.meClear=()=>{ME().np={};render()};
+A.meSave=async()=>{if(_busy)return;const M=ME();const ch=S.products.filter(p=>M.np[p.id]!=null&&M.np[p.id]!==''&&+M.np[p.id]>0&&+M.np[p.id]!==p.price);if(!ch.length)return;
+ if(!confirm('هيتغير سعر '+ch.length+' صنف في المنيو:\n'+ch.slice(0,15).map(p=>p.name+': '+fmt(p.price)+' ← '+fmt(+M.np[p.id])).join('\n')+(ch.length>15?'\n...':'')+'\n\nالأوردرات القديمة مش هتتأثر. تمام؟'))return;
+ _busy=true;try{for(const p of ch)await dbx(sb.from('products').update({price:+M.np[p.id]}).eq('id',p.id));M.np={};await refresh();toast('اتعدلت أسعار '+ch.length+' صنف')}finally{_busy=false}};
